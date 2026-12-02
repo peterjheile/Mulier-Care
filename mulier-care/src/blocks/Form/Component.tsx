@@ -4,7 +4,8 @@ import type { DefaultTypedEditorState } from '@payloadcms/richtext-lexical'
 import type { Form as FormType } from '@/payload-types'
 
 import { useRouter } from 'next/navigation'
-import React, { useCallback, useState } from 'react'
+import React, { useCallback, useId, useRef, useState } from 'react'
+import { Turnstile, type TurnstileInstance } from '@marsidev/react-turnstile'
 import { FormProvider, useForm } from 'react-hook-form'
 
 import RichText from '@/components/RichText'
@@ -12,6 +13,8 @@ import { Button } from '@/components/ui/button'
 import { getClientSideURL } from '@/utilities/getURL'
 
 import { fields } from './fields'
+
+const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() ?? ''
 
 type FormValues = Record<string, string | boolean>
 
@@ -38,34 +41,40 @@ type Props = FormBlockType & {
   id?: string
   previewOnly?: boolean
   jobID?: number
+  eventID?: number
+  onSuccessfulSubmit?: () => void
 }
 
 type FormRendererProps = Omit<Props, 'form'> & {
   form: RenderableForm
 }
 
-// Handle empty or unpopulated relationships before mounting any form hooks.
+// A newly added block can have no form selected yet.
+// A numeric relationship means Payload hasn't populated the form.
 export function FormBlock({ form, ...props }: Props) {
-  if (!form || typeof form !== 'object') {
-    return null
-  }
+  if (!form || typeof form !== 'object') return null
 
   return (
     <FormRenderer
-      key={`${form.id}-${props.jobID ?? 'general'}`}
+      key={`${form.id}-${props.jobID ?? 'no-job'}-${props.eventID ?? 'no-event'}`}
       {...props}
       form={form}
     />
   )
 }
 
-const FormRenderer: React.FC<FormRendererProps> = ({
-  enableIntro,
+function FormRenderer({
   form: formFromProps,
+  enableIntro,
   introContent,
   previewOnly = false,
   jobID,
-}) => {
+  eventID,
+  onSuccessfulSubmit,
+}: FormRendererProps) {
+  const router = useRouter()
+  const instanceID = useId()
+
   const {
     id: formID,
     confirmationMessage,
@@ -74,30 +83,30 @@ const FormRenderer: React.FC<FormRendererProps> = ({
     submitButtonLabel,
   } = formFromProps
 
+  // The page and its popup can display the same Payload form.
+  // The HTML IDs must be distinct, but both POST the same database ID.
+  const htmlFormID = `payload-form-${formID}-${instanceID}`
   const formFields = formFromProps.fields ?? []
-  const htmlFormID = `payload-form-${formID}`
-
   const defaultValues: FormValues = {}
 
   for (const field of formFields) {
     if (
-      'name' in field &&
-      typeof field.name === 'string' &&
-      field.name.trim() !== ''
+      !('name' in field) ||
+      typeof field.name !== 'string' ||
+      !field.name.trim()
     ) {
-      const defaultValue =
-        'defaultValue' in field ? field.defaultValue : undefined
-
-      defaultValues[field.name] =
-        field.blockType === 'checkbox'
-          ? Boolean(defaultValue ?? false)
-          : String(defaultValue ?? '')
+      continue
     }
+
+    const value = 'defaultValue' in field ? field.defaultValue : undefined
+
+    defaultValues[field.name] =
+      field.blockType === 'checkbox'
+        ? Boolean(value ?? false)
+        : String(value ?? '')
   }
 
-  const formMethods = useForm<FormValues>({
-    defaultValues,
-  })
+  const formMethods = useForm<FormValues>({ defaultValues })
 
   const {
     control,
@@ -108,17 +117,46 @@ const FormRenderer: React.FC<FormRendererProps> = ({
 
   const [hasSubmitted, setHasSubmitted] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null)
+  const [securityError, setSecurityError] = useState<string | null>(null)
+  const turnstileRef = useRef<TurnstileInstance | null>(null)
+  const submissionPending = useRef(false)
+  const securityStatusID = `${htmlFormID}-security`
 
-  const router = useRouter()
+  const resetSecurityCheck = useCallback(() => {
+    setTurnstileToken(null)
+    setSecurityError(null)
+    turnstileRef.current?.reset()
+  }, [])
+
+  const handleSecurityError = useCallback(() => {
+    setTurnstileToken(null)
+    setSecurityError(
+      'The security check could not load or complete. Please check your connection and refresh this page if it does not recover.',
+    )
+  }, [])
+
 
   const onSubmit = useCallback(
     async (data: FormValues) => {
-      if (previewOnly) return
+      if (previewOnly || submissionPending.current) return
 
       setError(null)
 
-      const submissionData = Object.entries(data).map(([name, value]) => ({
-        field: name,
+      // Read the widget directly so we do not submit a stale state snapshot.
+      const token = turnstileRef.current?.getResponse()
+      const expired = turnstileRef.current?.isExpired()
+
+      if (!TURNSTILE_SITE_KEY || !token || expired) {
+        resetSecurityCheck()
+        setSecurityError('Please complete the security check before submitting.')
+        return
+      }
+
+      submissionPending.current = true
+
+      const submissionData = Object.entries(data).map(([field, value]) => ({
+        field,
         value: String(value),
       }))
 
@@ -129,11 +167,13 @@ const FormRenderer: React.FC<FormRendererProps> = ({
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
+              'x-turnstile-token': token,
             },
             body: JSON.stringify({
               form: formID,
               submissionData,
               ...(jobID != null ? { job: jobID } : {}),
+              ...(eventID != null ? { event: eventID } : {}),
             }),
           },
         )
@@ -145,22 +185,38 @@ const FormRenderer: React.FC<FormRendererProps> = ({
             result?.errors?.[0]?.message ||
               'Unable to submit the form. Please try again.',
           )
-
+          // A rejected submission may already have consumed its token.
+          resetSecurityCheck()
           return
-        }
-
-        setHasSubmitted(true)
-
-        if (confirmationType === 'redirect' && redirect?.url) {
-          router.push(redirect.url)
         }
       } catch {
         setError(
           'Something went wrong. Please check your connection and try again.',
         )
+        resetSecurityCheck()
+        return
+      } finally {
+        submissionPending.current = false
+      }
+
+      setHasSubmitted(true)
+      onSuccessfulSubmit?.()
+
+      if (confirmationType === 'redirect' && redirect?.url) {
+        router.push(redirect.url)
       }
     },
-    [previewOnly, formID, confirmationType, redirect, router, jobID],
+    [
+      previewOnly,
+      formID,
+      jobID,
+      eventID,
+      onSuccessfulSubmit,
+      confirmationType,
+      redirect,
+      router,
+      resetSecurityCheck,
+    ],
   )
 
   return (
@@ -210,12 +266,12 @@ const FormRenderer: React.FC<FormRendererProps> = ({
           {!hasSubmitted && (
             <form
               id={htmlFormID}
+              aria-busy={isSubmitting}
               onSubmit={
                 previewOnly
                   ? (event) => event.preventDefault()
                   : handleSubmit(onSubmit)
               }
-              aria-busy={isSubmitting}
             >
               <p className="mb-7 text-sm text-slate-500">
                 Fields marked <span className="text-primary">*</span> are
@@ -238,7 +294,7 @@ const FormRenderer: React.FC<FormRendererProps> = ({
                     field.blockType !== 'message' &&
                     (!('name' in field) ||
                       typeof field.name !== 'string' ||
-                      field.name.trim() === '')
+                      !field.name.trim())
 
                   if (isIncomplete) {
                     return previewOnly ? (
@@ -250,6 +306,7 @@ const FormRenderer: React.FC<FormRendererProps> = ({
                     ) : null
                   }
 
+                  // Each block type has its own field component and props.
                   // eslint-disable-next-line @typescript-eslint/no-explicit-any
                   const Field: React.FC<any> | undefined =
                     fields[field.blockType as keyof typeof fields]
@@ -278,9 +335,7 @@ const FormRenderer: React.FC<FormRendererProps> = ({
                       key={fieldKey}
                       className="w-full min-w-0 px-3 md:w-[var(--field-width)]"
                       style={
-                        {
-                          '--field-width': `${width}%`,
-                        } as React.CSSProperties
+                        { '--field-width': `${width}%` } as React.CSSProperties
                       }
                     >
                       <Field
@@ -297,20 +352,67 @@ const FormRenderer: React.FC<FormRendererProps> = ({
               </div>
 
               <div className="mt-8 border-t border-primary/10 pt-6">
+                {!previewOnly && (
+                  <div className="mb-6 min-w-0">
+                    {TURNSTILE_SITE_KEY ? (
+                      <>
+                        <Turnstile
+                          ref={turnstileRef}
+                          siteKey={TURNSTILE_SITE_KEY}
+                          options={{
+                            action: 'form_submission',
+                            theme: 'light',
+                            size: 'compact',
+                            responseField: false,
+                            refreshExpired: 'auto',
+                            refreshTimeout: 'auto',
+                          }}
+                          scriptOptions={{ onError: handleSecurityError }}
+                          onSuccess={(token) => {
+                            setTurnstileToken(token)
+                            setSecurityError(null)
+                          }}
+                          onExpire={() => {
+                            setTurnstileToken(null)
+                          }}
+                          onTimeout={() => {
+                            setTurnstileToken(null)
+                            setSecurityError('The security check timed out. Please complete it again.')
+                          }}
+                          onError={handleSecurityError}
+                          onUnsupported={handleSecurityError}
+                        />
+                        <p
+                          id={securityStatusID}
+                          role="status"
+                          aria-live="polite"
+                          className={`mt-3 text-sm leading-relaxed ${
+                            securityError ? 'text-danger' : 'text-ink-muted'
+                          }`}
+                        >
+                          {securityError ||
+                            (turnstileToken
+                              ? 'Security check complete. You can submit your form.'
+                              : 'Please wait for the security check or complete it above.')}
+                        </p>
+                      </>
+                    ) : (
+                      <p id={securityStatusID} role="alert" className="text-sm text-danger">
+                        This form is temporarily unavailable. Please try again later.
+                      </p>
+                    )}
+                  </div>
+                )}
+
                 <Button
                   form={htmlFormID}
                   type="submit"
                   variant="default"
-                  disabled={previewOnly || isSubmitting}
-                  className="
-                    min-h-12 w-full px-8 sm:w-auto
-                    focus-visible:outline-primary
-                    disabled:pointer-events-none disabled:opacity-50
-                  "
+                  disabled={previewOnly || isSubmitting || !TURNSTILE_SITE_KEY || !turnstileToken}
+                  aria-describedby={previewOnly ? undefined : securityStatusID}
+                  className="min-h-12 w-full px-8 focus-visible:outline-primary disabled:pointer-events-none disabled:opacity-50 sm:w-auto"
                 >
-                  {isSubmitting
-                    ? 'Submitting…'
-                    : submitButtonLabel || 'Submit'}
+                  {isSubmitting ? 'Submitting…' : submitButtonLabel || 'Submit'}
                 </Button>
               </div>
             </form>

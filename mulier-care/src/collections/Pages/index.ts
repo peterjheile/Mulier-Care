@@ -7,6 +7,7 @@ import { generatePreviewPath } from '../../utilities/generatePreviewPath'
 import { revalidateDelete, revalidatePage } from './hooks/revalidatePage'
 import { isAdminOrEditor } from '@/access/isAdminOrEditor'
 import { canReadPublished } from '@/access/canReadPublished'
+import { protectHomeSlug } from './hooks/protectHomeSlug'
 
 import { Content } from '@/blocks/Content/config'
 import { AccordionGallery } from '@/blocks/AccordianGallery/config'
@@ -14,6 +15,23 @@ import { StatsRow } from '@/blocks/StatsRow/config'
 import { JobListings } from '@/blocks/JobListings/config'
 import { FAQ } from '@/blocks/FAQ/config'
 import { FormBlock } from '@/blocks/Form/config'
+import { EventListings } from '@/blocks/EventListings/config'
+import { VideoTestimonies } from '@/blocks/VideoTestimonies/config'
+import { HighlightedTestimonies } from '@/blocks/HighlightedTestimonies/config'
+import { TestimonyGrid } from '@/blocks/TestimonyGrid/config'
+import { Quote } from '@/blocks/Quote/config'
+import { TeamHighImpact } from '@/blocks/TeamHighImpact/config'
+import { TeamMediumImpact } from '@/blocks/TeamMediumImpact/config'
+import { TeamLowImpact } from '@/blocks/TeamLowImpact/config'
+import { CallToAction } from '@/blocks/CallToAction/config'
+import { GiftImpact } from '@/blocks/GiftImpact/config'
+import { RichTextContent } from '@/blocks/RichTextContent/config'
+import { ContactSection } from '@/blocks/ContactSection/config'
+
+import {
+  MissionStatement,
+} from '@/blocks/About/config'
+import { GivingDirectory } from '@/blocks/GivingDirectory/config'
 
 import {
   MetaDescriptionField,
@@ -76,7 +94,28 @@ export const Pages: CollectionConfig<'pages'> = {
               name: 'layout',
               type: 'blocks',
               label: 'Page Sections',
-              blocks: [Content, AccordionGallery, StatsRow, JobListings, FAQ, FormBlock]
+              blocks: [
+                Content, 
+                AccordionGallery, 
+                StatsRow, 
+                JobListings, 
+                FAQ, 
+                FormBlock, 
+                EventListings, 
+                MissionStatement,
+                GivingDirectory,
+                VideoTestimonies,
+                HighlightedTestimonies,
+                TestimonyGrid,
+                Quote,
+                TeamHighImpact,
+                TeamMediumImpact,
+                TeamLowImpact,
+                CallToAction,
+                GiftImpact,
+                RichTextContent,
+                ContactSection,
+              ]
             }
           ]
         },
@@ -120,7 +159,7 @@ export const Pages: CollectionConfig<'pages'> = {
   ],
   hooks: {
     afterChange: [revalidatePage],
-    beforeChange: [populatePublishedAt],
+    beforeChange: [populatePublishedAt, protectHomeSlug],
     afterDelete: [revalidateDelete],
   },
   versions: {
@@ -130,6 +169,6 @@ export const Pages: CollectionConfig<'pages'> = {
       },
       schedulePublish: true,
     },
-    maxPerDoc: 50,
+    maxPerDoc: 20,
   },
 }

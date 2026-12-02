@@ -48,6 +48,7 @@ export interface StackProps {
   autoplay?: boolean;
   autoplayDelay?: number;
   pauseOnHover?: boolean;
+  activeIndex?: number;
   onChange?: (index: number) => void;
   className?: string;
   style?: CSSProperties;
@@ -182,8 +183,22 @@ const releaseVelocity = (samples: Sample[], time: number): Vector => {
   return [(last[0] - first[0]) / elapsed, (last[1] - first[1]) / elapsed];
 };
 
+function getStackOrder(count: number, activeIndex = 0): number[] {
+  if (count === 0) return [];
+
+  const start = Number.isFinite(activeIndex)
+    ? Math.max(0, Math.min(count - 1, Math.trunc(activeIndex)))
+    : 0;
+
+  return Array.from(
+    { length: count },
+    (_, position) => (start + position) % count,
+  );
+}
+
 export default function Stack({
   cards,
+  activeIndex,
   layout = 'fan',
   visible = 4,
   spread = 0.5,
@@ -581,7 +596,39 @@ export default function Stack({
     orderRef.current = order;
     actionsRef.current!.placeAll({ stagger: mountedRef.current ? 0 : 0.06 });
     mountedRef.current = true;
-  }, [order, shape, visible, spread, depth, speed, count]);
+
+    if (activeIndex === undefined) return;
+
+  let frame: number | undefined;
+
+  const applyOrder = () => {
+    // Let an ongoing drag or thrown-card animation finish first.
+    if (dragRef.current || flyingRef.current.size > 0) {
+      frame = requestAnimationFrame(applyOrder);
+      return;
+    }
+
+    const nextOrder = getStackOrder(count, activeIndex);
+    const currentOrder = orderRef.current;
+
+    const alreadyInOrder =
+      currentOrder.length === nextOrder.length &&
+      currentOrder.every((index, position) => index === nextOrder[position]);
+
+      if (alreadyInOrder) return;
+
+      orderRef.current = nextOrder;
+      setOrder(nextOrder);
+    };
+
+    applyOrder();
+
+    return () => {
+      if (frame !== undefined) {
+        cancelAnimationFrame(frame);
+      }
+    };
+  }, [order, shape, visible, spread, depth, speed, count, activeIndex, count]);
 
   const top = order[0];
   const changedRef = useRef(false);

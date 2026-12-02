@@ -1,59 +1,92 @@
-import React, { Fragment } from 'react'
+import type { ComponentType } from 'react'
 
 import type { Page } from '@/payload-types'
 
-import { ArchiveBlock } from '@/blocks/ArchiveBlock/Component'
-import { CallToActionBlock } from '@/blocks/CallToAction/Component'
 import { ContentBlock } from '@/blocks/Content/Component'
 import { FormBlock } from '@/blocks/Form/Component'
-import { MediaBlock } from '@/blocks/MediaBlock/Component'
 import { AccordionGalleryBlock } from '@/blocks/AccordianGallery/Component'
 import { StatsRowBlock } from '@/blocks/StatsRow/Component'
 import { JobListingsBlock } from '@/blocks/JobListings/Component'
 import { FAQBlock } from '@/blocks/FAQ/Component'
+import { EventListingsBlock } from '@/blocks/EventListings/Component'
+import { MissionStatementBlock } from '@/blocks/About/MissionStatement'
+import { GivingDirectoryBlock } from '@/blocks/GivingDirectory/Component'
+import { VideoTestimoniesBlock } from '@/blocks/VideoTestimonies/Component'
+import { HighlightedTestimoniesBlock } from '@/blocks/HighlightedTestimonies/Component'
+import { TestimonyGridBlock } from '@/blocks/TestimonyGrid/Component'
+import { QuoteBlock } from '@/blocks/Quote/Component'
+import { TeamHighImpactBlock } from '@/blocks/TeamHighImpact/Component'
+import { TeamMediumImpactBlock } from '@/blocks/TeamMediumImpact/Component'
+import { TeamLowImpactBlock } from '@/blocks/TeamLowImpact/Component'
+import { CallToActionBlock } from '@/blocks/CallToAction/Component'
+import { GiftImpactBlock } from '@/blocks/GiftImpact/Component'
+import { RichTextContentBlock } from '@/blocks/RichTextContent/Component'
+import { ContactSectionBlock } from '@/blocks/ContactSection/Component'
 
 const blockComponents = {
-  archive: ArchiveBlock,
   content: ContentBlock,
-  cta: CallToActionBlock,
   formBlock: FormBlock,
-  mediaBlock: MediaBlock,
+  cta: CallToActionBlock,
   accordionGallery: AccordionGalleryBlock,
   statsRow: StatsRowBlock,
   jobListings: JobListingsBlock,
   faq: FAQBlock,
+  eventListings: EventListingsBlock,
+  missionStatement: MissionStatementBlock,
+  givingDirectory: GivingDirectoryBlock,
+  videoTestimonies: VideoTestimoniesBlock,
+  highlightedTestimonies: HighlightedTestimoniesBlock,
+  testimonyGrid: TestimonyGridBlock,
+  quote: QuoteBlock,
+  teamHighImpact: TeamHighImpactBlock,
+  teamMediumImpact: TeamMediumImpactBlock,
+  teamLowImpact: TeamLowImpactBlock,
+  giftImpact: GiftImpactBlock,
+  richTextContent: RichTextContentBlock,
+  contactSection: ContactSectionBlock,
 }
 
-export const RenderBlocks: React.FC<{
-  blocks: NonNullable<Page['layout']>
-}> = (props) => {
-  const { blocks } = props
+type PageBlock = NonNullable<Page['layout']>[number]
 
-  const hasBlocks = blocks && Array.isArray(blocks) && blocks.length > 0
+type Props = {
+  blocks?: Page['layout']
+}
 
-  if (hasBlocks) {
-    return (
-      <Fragment>
-        {blocks.map((block, index) => {
-          const { blockType } = block
+type RenderedBlockProps = PageBlock & {
+  disableInnerContainer?: boolean
+}
 
-          if (blockType && blockType in blockComponents) {
-            const Block = blockComponents[blockType]
+function isRegisteredBlock(type: string): type is keyof typeof blockComponents {
+  return Object.prototype.hasOwnProperty.call(blockComponents, type)
+}
 
-            if (Block) {
-              return (
-                <div className="my-16" key={block.id ?? index}>
-                  {/* @ts-expect-error there may be some mismatch between the expected types here */}
-                  <Block {...block} disableInnerContainer />
-                </div>
-              )
+export function RenderBlocks({ blocks }: Props) {
+  if (!Array.isArray(blocks) || blocks.length === 0) return null
+
+  return (
+    <>
+      {blocks.map((block, index) => {
+        if (!block || !isRegisteredBlock(block.blockType)) return null
+
+        // Each registry key must match its component's blockType.
+        // TypeScript loses that relationship during this dynamic lookup.
+        const Block = blockComponents[
+          block.blockType
+        ] as ComponentType<RenderedBlockProps>
+
+        return (
+          <div
+            key={block.id ?? index}
+            className={
+              block.blockType === 'formBlock'
+                ? 'my-16 mx-auto w-full max-w-7xl px-6 lg:px-12'
+                : 'my-16'
             }
-          }
-          return null
-        })}
-      </Fragment>
-    )
-  }
-
-  return null
+          >
+            <Block {...block} disableInnerContainer />
+          </div>
+        )
+      })}
+    </>
+  )
 }

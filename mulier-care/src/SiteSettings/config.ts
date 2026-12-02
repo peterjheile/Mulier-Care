@@ -30,7 +30,37 @@ export const SiteSettings: GlobalConfig = {
             relationTo: 'media',
             required: true,
             admin: {
-                description: 'The shared logo used in the header and footer.',
+                description: 'The shared logo used in the header and footer. SVG file type HIGHLY RECOMMENDED.',
+            },
+        },
+        {
+            name: 'adminLogo',
+            label: 'Admin logo',
+            type: 'upload',
+            relationTo: 'media',
+            filterOptions: {
+                mimeType: {
+                in: ['image/png', 'image/webp', 'image/svg+xml'],
+                },
+            },
+            admin: {
+                description:
+                'Upload a PNG, SVG, or webp logo for the dashboard and login screen. If empty, the website logo is used.',
+            },
+            },
+            {
+            name: 'favicon',
+            label: 'Browser tab icon',
+            type: 'upload',
+            relationTo: 'media',
+            filterOptions: {
+                mimeType: {
+                equals: 'image/png',
+                },
+            },
+            admin: {
+                description:
+                'Upload a square PNG, ideally 64 × 64 pixels. Use a simple symbol without small text. MUST BE A PNG.',
             },
         },
         {
@@ -48,6 +78,55 @@ export const SiteSettings: GlobalConfig = {
             admin: {
                 description:
                 'The public phone number. Include the formatting you want displayed.',
+            },
+        },
+        {
+            name: 'contactHours',
+            type: 'array',
+            label: 'Office / Contact Hours',
+            labels: {
+                singular: 'Hours Row',
+                plural: 'Hours Rows',
+            },
+            admin: {
+                description:
+                    'Optional public office or contact hours. Add a row for each day or group of days, and drag to reorder. These are not clinic or appointment availability hours.',
+            },
+            fields: [
+                {
+                    type: 'row',
+                    fields: [
+                        {
+                            name: 'days',
+                            type: 'text',
+                            required: true,
+                            label: 'Days',
+                            admin: {
+                                width: '50%',
+                                placeholder: 'Monday–Thursday',
+                            },
+                        },
+                        {
+                            name: 'hours',
+                            type: 'text',
+                            required: true,
+                            label: 'Hours',
+                            admin: {
+                                width: '50%',
+                                placeholder: '9 AM–4 PM, Closed, or By appointment',
+                            },
+                        },
+                    ],
+                },
+            ],
+        },
+        {
+            name: 'contactHoursNote',
+            type: 'text',
+            label: 'Hours Note',
+            admin: {
+                description:
+                    'Optional clarification shown with your hours, such as "By appointment only" or "Closed on public holidays".',
             },
         },
         {

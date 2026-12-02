@@ -1,20 +1,26 @@
 import type { Metadata } from 'next'
 
-import { PayloadRedirects } from '@/components/PayloadRedirects'
 import configPromise from '@payload-config'
-import { getPayload, type RequiredDataFromCollectionSlug } from 'payload'
 import { draftMode, headers } from 'next/headers'
-import React, { cache } from 'react'
-import { homeStatic } from '@/endpoints/seed/home-static'
-
+import { getPayload } from 'payload'
+import { cache } from 'react'
 
 import { RenderBlocks } from '@/blocks/RenderBlocks'
+import { LivePreviewListener } from '@/components/LivePreviewListener'
+import { PayloadRedirects } from '@/components/PayloadRedirects'
+import { PagePopup } from '@/components/Popup/PagePopup'
 import { RenderHero } from '@/heros/RenderHero'
 import { generateMeta } from '@/utilities/generateMeta'
-import { LivePreviewListener } from '@/components/LivePreviewListener'
+
+type Args = {
+  params: Promise<{
+    slug?: string
+  }>
+}
 
 export async function generateStaticParams() {
   const payload = await getPayload({ config: configPromise })
+
   const pages = await payload.find({
     collection: 'pages',
     draft: false,
@@ -26,78 +32,51 @@ export async function generateStaticParams() {
     },
   })
 
-  const params = pages.docs
-    ?.filter((doc) => {
-      return doc.slug !== 'home'
-    })
-    .map(({ slug }) => {
-      return { slug }
-    })
-
-  return params
+  return pages.docs
+    .filter((page) => page.slug !== 'home')
+    .map(({ slug }) => ({ slug }))
 }
 
-type Args = {
-  params: Promise<{
-    slug?: string
-  }>
-}
-
-export default async function Page({ params: paramsPromise }: Args) {
-  const { isEnabled: draft } = await draftMode()
-  const { slug = 'home' } = await paramsPromise
-  // Decode to support slugs with special characters
+export default async function Page({ params }: Args) {
+  const { slug = 'home' } = await params
   const decodedSlug = decodeURIComponent(slug)
-  const url = '/' + decodedSlug
-  let page: RequiredDataFromCollectionSlug<'pages'> | null
+  const url = `/${decodedSlug}`
 
-  page = await queryPageBySlug({
-    slug: decodedSlug,
-  })
-
-  // Remove this code once your website is seeded
-  if (!page && slug === 'home') {
-    page = homeStatic
-  }
+  const { page, canPreview, draftRequested } = await queryPageBySlug(decodedSlug)
 
   if (!page) {
     return <PayloadRedirects url={url} />
   }
 
-  const { hero, layout } = page
-
   return (
     <article className="pb-24">
-
-      {/* Allows redirects for valid pages too */}
       <PayloadRedirects disableNotFound url={url} />
 
-      {draft && <LivePreviewListener />}
+      {canPreview && <LivePreviewListener />}
 
-      <RenderHero {...hero} />
-      <RenderBlocks blocks={layout ?? []} />
+      <RenderHero {...page.hero} />
+
+      {/* The popup uses this marker to detect when the hero has scrolled out of view. */}
+      <div id="popup-after-hero" aria-hidden="true" />
+
+      <RenderBlocks blocks={page.layout ?? []} />
+
+      {!draftRequested && <PagePopup key={page.id} pageID={page.id} />}
     </article>
   )
 }
 
-export async function generateMetadata({ params: paramsPromise }: Args): Promise<Metadata> {
-  const { slug = 'home' } = await paramsPromise
-  // Decode to support slugs with special characters
-  const decodedSlug = decodeURIComponent(slug)
-  const page = await queryPageBySlug({
-    slug: decodedSlug,
-  })
+export async function generateMetadata({ params }: Args): Promise<Metadata> {
+  const { slug = 'home' } = await params
+  const { page } = await queryPageBySlug(decodeURIComponent(slug))
 
   return generateMeta({ doc: page })
 }
 
-
-
-const queryPageBySlug = cache(async ({ slug }: { slug: string }) => {
+const queryPageBySlug = cache(async (slug: string) => {
   const { isEnabled: draftRequested } = await draftMode()
   const payload = await getPayload({ config: configPromise })
 
-  // Authenticate only when this request asks for draft content.
   const user = draftRequested
     ? (await payload.auth({ headers: await headers() })).user
     : null
@@ -112,30 +91,17 @@ const queryPageBySlug = cache(async ({ slug }: { slug: string }) => {
     draft: canPreview,
     limit: 1,
     pagination: false,
-
-    // Apply collection and field access controls.
     overrideAccess: false,
     user: canPreview ? user : null,
-
     where: {
-      and: [
-        {
-          slug: {
-            equals: slug,
-          },
-        },
-        ...(canPreview
-          ? []
-          : [
-              {
-                _status: {
-                  equals: 'published' as const,
-                },
-              },
-            ]),
-      ],
+      slug: { equals: slug },
+      ...(canPreview ? {} : { _status: { equals: 'published' } }),
     },
   })
 
-  return result.docs?.[0] || null
+  return {
+    page: result.docs[0] ?? null,
+    canPreview,
+    draftRequested,
+  }
 })

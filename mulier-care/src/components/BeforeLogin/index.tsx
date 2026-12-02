@@ -3,9 +3,10 @@ import React from 'react'
 const BeforeLogin: React.FC = () => {
   return (
     <div>
+      <h2>Welcome to Mulier Care</h2>
       <p>
-        <b>Welcome to your dashboard!</b>
-        {' This is where site admins will log in to manage your website.'}
+        Sign in to manage website content, share stories of hope, and keep our
+        community connected.
       </p>
     </div>
   )

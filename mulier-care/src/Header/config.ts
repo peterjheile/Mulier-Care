@@ -37,21 +37,14 @@ export const Header: GlobalConfig = {
           defaultValue: 'link',
           required: true,
           options: [
-            {
-              label: 'Direct Link',
-              value: 'link',
-            },
-            {
-              label: 'Dropdown Group',
-              value: 'group',
-            },
+            { label: 'Direct Link', value: 'link' },
+            { label: 'Dropdown Group', value: 'group' },
           ],
           admin: {
             layout: 'horizontal',
           },
         },
 
-        // Direct-link items
         link({
           appearances: false,
           overrides: {
@@ -62,7 +55,6 @@ export const Header: GlobalConfig = {
           },
         }),
 
-        // Dropdown-group items
         {
           name: 'label',
           type: 'text',
@@ -89,6 +81,38 @@ export const Header: GlobalConfig = {
           },
         }),
       ],
+    },
+
+    {
+      name: 'featuredPage',
+      type: 'relationship',
+      relationTo: 'pages',
+      label: 'Featured page',
+      filterOptions: async ({ req }) => {
+        const { docs } = await req.payload.find({
+          collection: 'pages',
+          req,
+          draft: false,
+          overrideAccess: false,
+          depth: 0,
+          pagination: false,
+          limit: 0,
+          where: {
+            _status: { equals: 'published' },
+          },
+          select: { slug: true },
+        })
+
+        if (docs.length === 0) return false
+
+        return {
+          id: { in: docs.map((page) => page.id) },
+        }
+      },
+      admin: {
+        description:
+          'Shown beside the heart on the right of the desktop header. Leave empty to hide the link.',
+      },
     },
   ],
 

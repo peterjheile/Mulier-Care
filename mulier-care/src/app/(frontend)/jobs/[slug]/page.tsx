@@ -8,6 +8,8 @@ import Link from 'next/link'
 import { ArrowLeft, Clock3, MapPin } from 'lucide-react'
 
 import RichText from '@/components/RichText'
+import { Reveal } from '@/components/Reveal'
+import { Button } from '@/components/ui/button'
 import { FormBlock } from '@/blocks/Form/Component'
 
 export const dynamic = 'force-dynamic'
@@ -27,19 +29,14 @@ const getJob = cache(async (slug: string) => {
     limit: 1,
     pagination: false,
     where: {
-      and: [
-        { slug: { equals: slug } },
-        { _status: { equals: 'published' } },
-      ],
+      and: [{ slug: { equals: slug } }, { _status: { equals: 'published' } }],
     },
   })
 
   return result.docs[0] ?? null
 })
 
-export async function generateMetadata({
-  params,
-}: Props): Promise<Metadata> {
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params
   const job = await getJob(slug)
 
@@ -59,9 +56,7 @@ export default async function JobPage({ params }: Props) {
   const payload = await getPayload({ config: configPromise })
 
   const formID =
-    typeof job.applicationForm === 'object'
-      ? job.applicationForm?.id
-      : job.applicationForm
+    typeof job.applicationForm === 'object' ? job.applicationForm?.id : job.applicationForm
 
   const formResult =
     job.isOpen && formID != null
@@ -86,138 +81,142 @@ export default async function JobPage({ params }: Props) {
       : null
 
   const applicationForm = formResult?.docs[0]
+  const canApply = job.isOpen && Boolean(applicationForm)
+
+  const emailHref = job.applicationEmail
+    ? `mailto:${job.applicationEmail}?subject=${encodeURIComponent(`Application: ${job.title}`)}`
+    : null
 
   return (
-    <article className="pb-20">
-      <header className="border-b border-primary/10 bg-linear-to-br from-primary/[0.06] via-white to-white pt-12 pb-12 lg:pt-20 lg:pb-16">
-        <div className="mx-auto max-w-7xl px-6 lg:px-12">
+    <article className="pb-20 lg:pb-28">
+      {/* Header */}
+      <header className="border-b border-line bg-linear-to-b from-tint to-white pt-36 pb-12 sm:pt-40 lg:pt-44 lg:pb-16">
+        <div className="mx-auto w-full max-w-7xl px-6 lg:px-12">
           <Link
-            href="/jobs"
-            className="mb-9 inline-flex min-h-11 items-center gap-2 font-body text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-primary"
+            href="/join-us"
+            className="group mb-8 inline-flex min-h-11 items-center gap-2 font-body text-sm font-semibold text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary lg:mb-10"
           >
-            <ArrowLeft aria-hidden="true" className="size-4" />
+            <ArrowLeft
+              aria-hidden="true"
+              className="size-4 transition-transform duration-300 ease-out-expo group-hover:-translate-x-1.5 motion-reduce:transition-none"
+            />
             All opportunities
           </Link>
 
-          <p className="mb-4 font-body text-xs font-semibold uppercase tracking-[0.2em] text-primary">
-            {job.opportunityType === 'paid'
-              ? 'Join our team'
-              : 'Share your time and talents'}
-          </p>
+          <Reveal>
+            <p className="eyebrow-editorial mb-5">
+              {job.opportunityType === 'paid' ? 'Join our team' : 'Share your time and talents'}
+            </p>
 
-          <h1 className="max-w-4xl font-heading text-4xl leading-[1.08] tracking-tight text-balance text-primary sm:text-5xl lg:text-6xl">
-            {job.title}
-          </h1>
+            <h1 className="max-w-4xl font-heading text-4xl leading-[1.05] tracking-tight text-balance break-words text-primary sm:text-5xl lg:text-6xl xl:text-7xl">
+              {job.title}
+            </h1>
 
-          <div className="mt-6 flex flex-wrap gap-x-6 gap-y-3 font-body text-sm text-slate-600">
-            <span className="inline-flex items-center gap-2">
-              <Clock3 aria-hidden="true" className="size-4" />
-              {job.commitment}
-            </span>
+            <div className="mt-6 flex flex-wrap gap-2 font-body text-sm">
+              <span className="inline-flex items-center rounded-full bg-primary px-4 py-1.5 font-semibold text-accent">
+                {job.opportunityType === 'paid' ? 'Paid position' : 'Volunteer'}
+              </span>
+              {!job.isOpen && (
+                <span className="inline-flex items-center rounded-full border border-line bg-white px-4 py-1.5 font-semibold text-ink-muted">
+                  Closed
+                </span>
+              )}
+              {job.commitment && (
+                <span className="inline-flex min-w-0 items-center gap-2 rounded-full border border-line bg-white px-4 py-1.5 text-ink-muted">
+                  <Clock3 aria-hidden="true" className="size-4 shrink-0 text-primary" />
+                  <span className="min-w-0 break-words">{job.commitment}</span>
+                </span>
+              )}
+              {job.location && (
+                <span className="inline-flex min-w-0 items-center gap-2 rounded-full border border-line bg-white px-4 py-1.5 text-ink-muted">
+                  <MapPin aria-hidden="true" className="size-4 shrink-0 text-primary" />
+                  <span className="min-w-0 break-words">{job.location}</span>
+                </span>
+              )}
+            </div>
 
-            <span className="inline-flex items-center gap-2">
-              <MapPin aria-hidden="true" className="size-4" />
-              {job.location}
-            </span>
-
-            <span className="font-semibold text-primary">
-              {job.opportunityType === 'paid' ? 'Paid position' : 'Volunteer'}
-            </span>
-          </div>
-
-          <p className="mt-6 max-w-2xl font-body text-lg leading-relaxed text-slate-600">
-            {job.summary}
-          </p>
+            <p className="mt-6 max-w-2xl font-body text-base leading-relaxed text-pretty text-ink-muted sm:text-lg lg:text-xl">
+              {job.summary}
+            </p>
+          </Reveal>
         </div>
       </header>
 
-      <div className="mx-auto grid max-w-7xl gap-10 px-6 py-12 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-16 lg:px-12 lg:py-16">
-        <section aria-label="Opportunity details" className="min-w-0">
-          <RichText
-            data={job.description}
-            className="
-              font-body leading-relaxed text-slate-600
-              [&_p]:mb-5
-              [&_h2]:mt-9 [&_h2]:mb-4 [&_h2]:font-heading
-              [&_h2]:text-3xl [&_h2]:text-primary
-              [&_h3]:mt-7 [&_h3]:mb-3 [&_h3]:font-heading
-              [&_h3]:text-2xl [&_h3]:text-primary
-              [&_ul]:mb-5 [&_ul]:list-disc [&_ul]:pl-6
-              [&_ol]:mb-5 [&_ol]:list-decimal [&_ol]:pl-6
-              [&_li]:mb-2
-              [&_a]:text-primary [&_a]:underline
-            "
-          />
-        </section>
+      {/* Details + sticky action card */}
+      <div className="mx-auto grid w-full max-w-7xl gap-10 px-6 py-12 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-16 lg:px-12 lg:py-16">
+        <Reveal className="min-w-0">
+          <section aria-label="Opportunity details" className="max-w-3xl">
+            <RichText data={job.description} className="rich-content" />
+          </section>
+        </Reveal>
 
-        <aside className="h-fit rounded-3xl border border-primary/10 bg-primary/[0.035] p-6 lg:sticky lg:top-28">
-          <h2 className="font-heading text-2xl text-primary">
-            {job.isOpen ? 'Take the next step.' : 'This opening is closed.'}
-          </h2>
+        <Reveal delay={0.12} className="min-w-0 lg:sticky lg:top-36 lg:self-start">
+          <aside className="h-fit w-full min-w-0 rounded-3xl border border-line bg-tint p-6 shadow-card sm:p-7">
+            <h2 className="font-heading text-2xl leading-tight text-primary sm:text-3xl">
+              {job.isOpen ? 'Take the next step.' : 'This opening is closed.'}
+            </h2>
 
-          <p className="mt-3 font-body text-sm leading-relaxed text-slate-600">
-            {job.isOpen
-              ? 'Tell us about yourself and what you would bring to this role.'
-              : 'Explore our other opportunities to find another way to get involved.'}
-          </p>
-
-          <a
-            href={job.isOpen && applicationForm ? '#apply' : '/jobs'}
-            className="mt-5 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-primary px-5 py-3 font-body text-sm font-semibold text-white hover:bg-primary/85 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
-          >
-            {job.isOpen && applicationForm
-              ? 'Start your application'
-              : 'Explore opportunities'}
-          </a>
-
-          {job.isOpen && job.applicationEmail && (
-            <a
-              href={`mailto:${job.applicationEmail}?subject=${encodeURIComponent(
-                `Application: ${job.title}`,
-              )}`}
-              className="mt-4 block py-2 text-center font-body text-sm text-primary underline underline-offset-4"
-            >
-              Apply by email
-            </a>
-          )}
-        </aside>
-      </div>
-
-      {job.isOpen && applicationForm && (
-        <section
-          id="apply"
-          className="scroll-mt-28 border-t border-primary/10 bg-primary/[0.025] px-6 py-12 lg:py-16"
-        >
-          <div className="mx-auto max-w-3xl">
-            <p className="mb-3 font-body text-xs font-semibold uppercase tracking-[0.2em] text-primary">
-              Your next step
+            <p className="mt-3 font-body text-sm leading-relaxed text-ink-muted">
+              {job.isOpen
+                ? 'Tell us about yourself and what you would bring to this role.'
+                : 'Explore our other opportunities to find another way to get involved.'}
             </p>
 
-            <h2 className="font-heading text-4xl text-primary">
+            <Button
+              asChild
+              className="mt-6 h-auto min-h-12 w-full min-w-0 max-w-full px-4 py-3 text-center leading-snug whitespace-normal"
+            >
+              <a href={canApply ? '#apply' : '/jobs'}>
+                <span className="min-w-0 break-words whitespace-normal">
+                  {canApply ? 'Start your application' : 'Explore opportunities'}
+                </span>
+              </a>
+            </Button>
+
+            {job.isOpen && emailHref && (
+              <a
+                href={emailHref}
+                className="mt-3 block min-h-11 py-3 text-center font-body text-sm font-medium text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-primary"
+              >
+                Apply by email
+              </a>
+            )}
+          </aside>
+        </Reveal>
+      </div>
+
+      {/* Application form */}
+      {canApply && applicationForm && (
+        <section
+          id="apply"
+          className="scroll-mt-36 border-t border-line bg-linear-to-b from-tint to-white px-6 py-14 lg:scroll-mt-44 lg:px-12 lg:py-20"
+        >
+          <Reveal className="mx-auto max-w-3xl">
+            <p className="eyebrow-editorial mb-5">Your next step</p>
+
+            <h2 className="font-heading text-4xl leading-[1.05] tracking-tight text-primary sm:text-5xl">
               Apply for this opportunity.
             </h2>
 
-            <p className="mt-4 mb-8 font-body leading-relaxed text-slate-600">
-              You’re applying for <strong>{job.title}</strong>.
+            <p className="mt-4 mb-8 font-body text-base leading-relaxed text-ink-muted sm:text-lg">
+              You’re applying for <strong className="font-semibold text-ink">{job.title}</strong>.
               Complete the form below to introduce yourself.
             </p>
 
-            <FormBlock
-              enableIntro={false}
-              form={applicationForm}
-              jobID={job.id}
-            />
-          </div>
+            <FormBlock enableIntro={false} form={applicationForm} jobID={job.id} />
+          </Reveal>
         </section>
       )}
 
       {job.isOpen && !applicationForm && (
-        <p className="mx-auto max-w-3xl px-6 font-body text-slate-600">
-          The online application is currently unavailable.
-          {job.applicationEmail
-            ? ' Please use the email application link above.'
-            : ' Please check back soon.'}
-        </p>
+        <div className="mx-auto w-full max-w-7xl px-6 lg:px-12">
+          <p className="mx-auto max-w-3xl rounded-3xl border border-dashed border-line bg-tint px-6 py-8 text-center font-body leading-relaxed text-ink-muted">
+            The online application is currently unavailable.
+            {job.applicationEmail
+              ? ' Please use the email application link above.'
+              : ' Please check back soon.'}
+          </p>
+        </div>
       )}
     </article>
   )

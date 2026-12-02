@@ -1,27 +1,38 @@
-import { getServerSideSitemap } from 'next-sitemap'
-import { getPayload } from 'payload'
 import config from '@payload-config'
 import { unstable_cache } from 'next/cache'
+import { getServerSideSitemap } from 'next-sitemap'
+import { getPayload } from 'payload'
+
+function getSiteOrigin(): string {
+  if (process.env.NEXT_PUBLIC_SERVER_URL) {
+    return new URL(process.env.NEXT_PUBLIC_SERVER_URL).origin
+  }
+
+  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) {
+    return new URL(`https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`).origin
+  }
+
+  if (process.env.NODE_ENV === 'development') {
+    return 'http://localhost:3000'
+  }
+
+  throw new Error('Set NEXT_PUBLIC_SERVER_URL to the public URL of the site.')
+}
 
 const getPagesSitemap = unstable_cache(
   async () => {
     const payload = await getPayload({ config })
-    const SITE_URL =
-      process.env.NEXT_PUBLIC_SERVER_URL ||
-      process.env.VERCEL_PROJECT_PRODUCTION_URL ||
-      'https://example.com'
+    const origin = getSiteOrigin()
 
-    const results = await payload.find({
+    const { docs } = await payload.find({
       collection: 'pages',
-      overrideAccess: false,
       draft: false,
+      overrideAccess: false,
       depth: 0,
-      limit: 1000,
       pagination: false,
+      limit: 1000,
       where: {
-        _status: {
-          equals: 'published',
-        },
+        _status: { equals: 'published' },
       },
       select: {
         slug: true,
@@ -29,40 +40,23 @@ const getPagesSitemap = unstable_cache(
       },
     })
 
-    const dateFallback = new Date().toISOString()
+    return docs.flatMap(({ slug, updatedAt }) => {
+      if (!slug) return []
 
-    const defaultSitemap = [
-      {
-        loc: `${SITE_URL}/search`,
-        lastmod: dateFallback,
-      },
-      {
-        loc: `${SITE_URL}/posts`,
-        lastmod: dateFallback,
-      },
-    ]
+      const path = slug === 'home' ? '/' : `/${encodeURIComponent(slug)}`
 
-    const sitemap = results.docs
-      ? results.docs
-          .filter((page) => Boolean(page?.slug))
-          .map((page) => {
-            return {
-              loc: page?.slug === 'home' ? `${SITE_URL}/` : `${SITE_URL}/${page?.slug}`,
-              lastmod: page.updatedAt || dateFallback,
-            }
-          })
-      : []
-
-    return [...defaultSitemap, ...sitemap]
+      return [
+        {
+          loc: `${origin}${path}`,
+          ...(updatedAt ? { lastmod: updatedAt } : {}),
+        },
+      ]
+    })
   },
-  ['pages-sitemap'],
-  {
-    tags: ['pages-sitemap'],
-  },
+  ['published-pages-sitemap'],
+  { tags: ['pages-sitemap'] },
 )
 
 export async function GET() {
-  const sitemap = await getPagesSitemap()
-
-  return getServerSideSitemap(sitemap)
+  return getServerSideSitemap(await getPagesSitemap())
 }

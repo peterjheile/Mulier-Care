@@ -1,17 +1,55 @@
-build
-dist / media
-node_modules
-.DS_Store
-.env
-.next
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build output and caches
+.next/
+out/
+build/
+dist/
+.vercel/
+*.tsbuildinfo
 next-env.d.ts
-.vercel
 
-# Payload default media upload directory
-public/media/
+# Environment files (commit only templates with placeholder values)
+.env
+.env.*
+!.env.example
+!.env.*.example
 
-public/robots.txt
-public/sitemap*.xml
+# Payload uploads (transfer and back up separately)
+/public/media/
+
+# Generated sitemap files
+/public/robots.txt
+/public/sitemap*.xml
+
+# Local backups and deployment archives
+/backups/
+*.dump
+*.backup
+*.sql.gz
+*.tar
+*.tar.gz
+*.tgz
+*.zip
+# Do not ignore all *.sql files: migrations may belong in Git.
+
+# Logs
+*.log
+
+# Test output
+/coverage/
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
 
 
 # Playwright

@@ -68,15 +68,16 @@ export interface Config {
   blocks: {};
   collections: {
     pages: Page;
-    posts: Post;
     media: Media;
-    categories: Category;
     users: User;
     jobs: Job;
+    events: Event;
+    'team-members': TeamMember;
+    testimonies: Testimony;
+    popups: Popup;
     redirects: Redirect;
     forms: Form;
     'form-submissions': FormSubmission;
-    search: Search;
     'payload-kv': PayloadKv;
     'payload-jobs': PayloadJob;
     'payload-folders': FolderInterface;
@@ -91,15 +92,16 @@ export interface Config {
   };
   collectionsSelect: {
     pages: PagesSelect<false> | PagesSelect<true>;
-    posts: PostsSelect<false> | PostsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
-    categories: CategoriesSelect<false> | CategoriesSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     jobs: JobsSelect<false> | JobsSelect<true>;
+    events: EventsSelect<false> | EventsSelect<true>;
+    'team-members': TeamMembersSelect<false> | TeamMembersSelect<true>;
+    testimonies: TestimoniesSelect<false> | TestimoniesSelect<true>;
+    popups: PopupsSelect<false> | PopupsSelect<true>;
     redirects: RedirectsSelect<false> | RedirectsSelect<true>;
     forms: FormsSelect<false> | FormsSelect<true>;
     'form-submissions': FormSubmissionsSelect<false> | FormSubmissionsSelect<true>;
-    search: SearchSelect<false> | SearchSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
     'payload-folders': PayloadFoldersSelect<false> | PayloadFoldersSelect<true>;
@@ -186,8 +188,68 @@ export interface Page {
     } | null;
     logoImage?: (number | null) | Media;
     subtitle?: string | null;
+    primaryButton?: {
+      label: string;
+      type: 'reference' | 'custom';
+      reference?: {
+        relationTo: 'pages';
+        value: number | Page;
+      } | null;
+      /**
+       * Paste the full external address, including https://.
+       */
+      url?: string | null;
+      newTab?: boolean | null;
+    };
+    secondaryButton?: {
+      label: string;
+      type: 'reference' | 'custom';
+      reference?: {
+        relationTo: 'pages';
+        value: number | Page;
+      } | null;
+      /**
+       * Paste the full external address, including https://.
+       */
+      url?: string | null;
+      newTab?: boolean | null;
+    };
+    /**
+     * Add a button below the subtitle.
+     */
+    enableCTA?: boolean | null;
+    cta?: {
+      label: string;
+      /**
+       * Choose a live page. Pages with unpublished edits are included if a published version is still live.
+       */
+      page: number | Page;
+    };
   };
-  layout?: (ContentBlock | AccordionGalleryBlock | StatsRowBlock | JobListingsBlock | FAQBlock | FormBlock)[] | null;
+  layout?:
+    | (
+        | ContentBlock
+        | AccordionGalleryBlock
+        | StatsRowBlock
+        | JobListingsBlock
+        | FAQBlock
+        | FormBlock
+        | EventListingsBlock
+        | MissionStatementBlock
+        | GivingDirectoryBlock
+        | VideoTestimoniesBlock
+        | HighlightedTestimoniesBlock
+        | TestimonyGridBlock
+        | QuoteBlock
+        | TeamHighImpactBlock
+        | TeamMediumImpactBlock
+        | TeamLowImpactBlock
+        | CallToActionBlock
+        | GiftImpactBlock
+        | RichTextContentBlock
+        | ContactSectionBlock
+      )[]
+    | null;
   meta?: {
     title?: string | null;
     /**
@@ -331,19 +393,22 @@ export interface FolderInterface {
  */
 export interface ContentBlock {
   /**
-   * On mobile, text appears first.
+   * Applies to every group. On mobile, text appears first.
    */
   textPosition: 'left' | 'right';
+  /**
+   * One shared eyebrow for the entire block.
+   */
   eyebrow?: string | null;
-  title: string;
   /**
-   * Use blank lines to separate paragraphs.
+   * Each group pairs a title and description with an image. Drag groups to change their order.
    */
-  description: string;
-  /**
-   * Add at least three photos for the full stack effect. Reorder to choose the sequence.
-   */
-  images: {
+  groups: {
+    title: string;
+    /**
+     * Use blank lines to separate paragraphs.
+     */
+    description: string;
     image: number | Media;
     id?: string | null;
   }[];
@@ -654,12 +719,539 @@ export interface Form {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "posts".
+ * via the `definition` "EventListingsBlock".
  */
-export interface Post {
+export interface EventListingsBlock {
+  eyebrow?: string | null;
+  title?: string | null;
+  description?: string | null;
+  /**
+   * Maximum number of upcoming events shown. Events appear in date order.
+   */
+  limit: number;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'eventListings';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "MissionStatementBlock".
+ */
+export interface MissionStatementBlock {
+  eyebrow?: string | null;
+  /**
+   * The main statement. Keep it short enough to read in one breath.
+   */
+  statement: string;
+  /**
+   * Optional final words of the same statement. These appear in gold italics.
+   */
+  accentPhrase?: string | null;
+  description?: string | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'missionStatement';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "GivingDirectoryBlock".
+ */
+export interface GivingDirectoryBlock {
+  moneyTitle: string;
+  moneyIntro?: string | null;
+  /**
+   * Drag rows to set the public display order. Leave this list empty to hide the section.
+   */
+  monetary?:
+    | {
+        /**
+         * Example: Give online or Community Rewards.
+         */
+        title: string;
+        /**
+         * One concrete sentence. Visitors see this before opening the instructions.
+         */
+        impact: string;
+        priority: 'standard' | 'priority';
+        /**
+         * Enter one action per row. Drag to reorder. Numbering is automatic.
+         */
+        steps: {
+          instruction: string;
+          id?: string | null;
+        }[];
+        /**
+         * Optional. Useful for accepted sizes, item condition, appointment requirements, or what to write on a check.
+         */
+        note?: string | null;
+        linkType?: ('none' | 'page' | 'external') | null;
+        /**
+         * Describe the action, such as “Give online” or “View drop-off details”.
+         */
+        linkLabel?: string | null;
+        page?: (number | null) | Page;
+        url?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  goodsTitle: string;
+  goodsIntro?: string | null;
+  /**
+   * Drag rows to set the public display order. Leave this list empty to hide the section.
+   */
+  goods?:
+    | {
+        /**
+         * Name the specific item or group of items being requested.
+         */
+        title: string;
+        /**
+         * One concrete sentence. Visitors see this before opening the instructions.
+         */
+        impact: string;
+        priority: 'standard' | 'priority';
+        /**
+         * Enter one action per row. Drag to reorder. Numbering is automatic.
+         */
+        steps: {
+          instruction: string;
+          id?: string | null;
+        }[];
+        /**
+         * Optional. Useful for accepted sizes, item condition, appointment requirements, or what to write on a check.
+         */
+        note?: string | null;
+        linkType?: ('none' | 'page' | 'external') | null;
+        /**
+         * Describe the action, such as “Give online” or “View drop-off details”.
+         */
+        linkLabel?: string | null;
+        page?: (number | null) | Page;
+        url?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'givingDirectory';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "VideoTestimoniesBlock".
+ */
+export interface VideoTestimoniesBlock {
+  /**
+   * Optional small label above the section title.
+   */
+  eyebrow?: string | null;
+  /**
+   * Optional section heading. Leave blank when the page already introduces this content.
+   */
+  title?: string | null;
+  /**
+   * Optional short introduction.
+   */
+  description?: string | null;
+  /**
+   * Select testimonies with a YouTube video link. Add one or more and drag the rows to set the carousel order.
+   */
+  testimonies: {
+    testimony: number | Testimony;
+    id?: string | null;
+  }[];
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'videoTestimonies';
+}
+/**
+ * Manage stories and quotes approved for public display. Attribution, story text, photos, and videos should all match what the contributor agreed to share.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "testimonies".
+ */
+export interface Testimony {
   id: number;
+  /**
+   * A short public headline that introduces the story.
+   */
   title: string;
-  heroImage?: (number | null) | Media;
+  /**
+   * Optional short label, such as “Finding support” or “Feeling heard”.
+   */
+  topic?: string | null;
+  /**
+   * The main quotation. Use the contributor’s approved words without adding surrounding quotation marks.
+   */
+  quote: string;
+  /**
+   * Public attribution: an approved name or a description such as “A mother supported by Mulier Care”.
+   */
+  attribution: string;
+  /**
+   * Optional longer story. Separate paragraphs with blank lines.
+   */
+  story?: string | null;
+  /**
+   * Optional image for highlighted stories or a custom thumbnail for a YouTube video.
+   */
+  photo?: (number | null) | Media;
+  /**
+   * Optional. Paste a public or unlisted YouTube video link with embedding enabled. Leave blank for a written testimony.
+   */
+  youtubeURL?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "HighlightedTestimoniesBlock".
+ */
+export interface HighlightedTestimoniesBlock {
+  /**
+   * Optional small label above the section title.
+   */
+  eyebrow?: string | null;
+  /**
+   * Optional section heading. Leave blank when the page already introduces this content.
+   */
+  title?: string | null;
+  /**
+   * Optional short introduction.
+   */
+  description?: string | null;
+  /**
+   * Select stories to highlight and drag the rows to set their order. Each testimony must have a title, quote, attribution, and photo to appear in the selection list. Longer stories are optional.
+   */
+  testimonies: {
+    /**
+     * Missing a testimony? Open it in the Testimonies collection, add its title, quote, attribution, and photo, then save it before selecting it here.
+     */
+    testimony: number | Testimony;
+    id?: string | null;
+  }[];
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'highlightedTestimonies';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TestimonyGridBlock".
+ */
+export interface TestimonyGridBlock {
+  /**
+   * Optional small label above the section title.
+   */
+  eyebrow?: string | null;
+  /**
+   * Optional section heading. Leave blank when the page already introduces this content.
+   */
+  title?: string | null;
+  /**
+   * Optional short introduction.
+   */
+  description?: string | null;
+  /**
+   * Select testimonies whose quotes should be visible in full. Drag the rows to set their display order.
+   */
+  testimonies: {
+    testimony: number | Testimony;
+    id?: string | null;
+  }[];
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'testimonyGrid';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "QuoteBlock".
+ */
+export interface QuoteBlock {
+  /**
+   * An inspiring quotation that reflects Mulier Care’s mission. Enter the words without surrounding quotation marks.
+   */
+  quote: string;
+  /**
+   * Who said it, or the source. For Scripture, include the book, chapter, and verse.
+   */
+  attribution: string;
+  /**
+   * Choose how prominently this quote should appear on the page.
+   */
+  impact: 'low' | 'medium' | 'high';
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'quote';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TeamHighImpactBlock".
+ */
+export interface TeamHighImpactBlock {
+  /**
+   * Optional small label above the heading.
+   */
+  eyebrow?: string | null;
+  /**
+   * Optional section heading.
+   */
+  title?: string | null;
+  /**
+   * Optional introduction to this group of people.
+   */
+  description?: string | null;
+  /**
+   * Featured profiles. Select members and drag the rows to set their order. Publish each member to display them on the website.
+   */
+  members: {
+    member: number | TeamMember;
+    id?: string | null;
+  }[];
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'teamHighImpact';
+}
+/**
+ * Manage leadership, medical staff, spiritual support, and board members.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "team-members".
+ */
+export interface TeamMember {
+  id: number;
+  /**
+   * The public display name, including a preferred title if appropriate.
+   */
+  name: string;
+  /**
+   * For example: Executive Director, Medical Director, or Board Chair.
+   */
+  position: string;
+  /**
+   * Used to organize members in the CMS. It does not automatically place them on a page.
+   */
+  group: 'leadership' | 'medical' | 'spiritual' | 'board';
+  /**
+   * Optional professional credentials, such as MD or RN.
+   */
+  credentials?: string | null;
+  /**
+   * Optional. Portrait-oriented photos work best. Text-only sections never display photos.
+   */
+  photo?: (number | null) | Media;
+  /**
+   * Optional short introduction shown on portrait cards and featured profiles.
+   */
+  introduction?: string | null;
+  /**
+   * Optional longer biography. Use blank lines between paragraphs. Cards show it under “Read biography”; featured profiles display it directly.
+   */
+  biography?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TeamMediumImpactBlock".
+ */
+export interface TeamMediumImpactBlock {
+  /**
+   * Optional small label above the heading.
+   */
+  eyebrow?: string | null;
+  /**
+   * Optional section heading.
+   */
+  title?: string | null;
+  /**
+   * Optional introduction to this group of people.
+   */
+  description?: string | null;
+  /**
+   * Profile cards. Select members and drag the rows to set their order. Publish each member to display them on the website.
+   */
+  members: {
+    member: number | TeamMember;
+    id?: string | null;
+  }[];
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'teamMediumImpact';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TeamLowImpactBlock".
+ */
+export interface TeamLowImpactBlock {
+  /**
+   * Optional small label above the heading.
+   */
+  eyebrow?: string | null;
+  /**
+   * Optional section heading.
+   */
+  title?: string | null;
+  /**
+   * Optional introduction to this group of people.
+   */
+  description?: string | null;
+  /**
+   * Names and roles. Select members and drag the rows to set their order. Publish each member to display them on the website.
+   */
+  members: {
+    member: number | TeamMember;
+    id?: string | null;
+  }[];
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'teamLowImpact';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "CallToActionBlock".
+ */
+export interface CallToActionBlock {
+  /**
+   * Low impact is a compact invitation. High impact is a prominent section with an optional image.
+   */
+  impact: 'low' | 'high';
+  /**
+   * Optional short label above the title.
+   */
+  eyebrow?: string | null;
+  /**
+   * The main invitation, such as “Help care reach more mothers.”
+   */
+  title: string;
+  /**
+   * Optional. One or two sentences explaining why this action matters.
+   */
+  description?: string | null;
+  /**
+   * Optional image for High impact. Set its alternative text and focal point in Media. Leave blank for a text-only layout.
+   */
+  image?: (number | null) | Media;
+  primaryLink?: {
+    /**
+     * Describe the action, such as “Give today” or “Explore volunteering”.
+     */
+    label: string;
+    type: 'reference' | 'custom';
+    reference?: {
+      relationTo: 'pages';
+      value: number | Page;
+    } | null;
+    /**
+     * Enter a destination such as https://example.org/donate or /jobs.
+     */
+    url?: string | null;
+    newTab?: boolean | null;
+  };
+  /**
+   * Optional quieter alternative to the primary button.
+   */
+  enableSecondaryLink?: boolean | null;
+  secondaryLink?: {
+    /**
+     * Describe the action, such as “Give today” or “Explore volunteering”.
+     */
+    label: string;
+    type: 'reference' | 'custom';
+    reference?: {
+      relationTo: 'pages';
+      value: number | Page;
+    } | null;
+    /**
+     * Enter a destination such as https://example.org/donate or /jobs.
+     */
+    url?: string | null;
+    newTab?: boolean | null;
+  };
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'cta';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "GiftImpactBlock".
+ */
+export interface GiftImpactBlock {
+  eyebrow?: string | null;
+  title: string;
+  /**
+   * Optional introduction above the giving options.
+   */
+  description?: string | null;
+  /**
+   * Add amounts in US dollars and outcomes confirmed by Mulier Care. Drag to arrange the options; the first option is selected initially. For a slider, arrange amounts from lowest to highest.
+   */
+  giftOptions: {
+    /**
+     * Enter dollars, not cents. For example, enter 25 for $25.
+     */
+    amount: number;
+    /**
+     * A short description of what this amount supports. Use confirmed costs and avoid implying a guaranteed service unless that is accurate.
+     */
+    title: string;
+    /**
+     * Optional supporting sentence explaining the difference this gift can make.
+     */
+    description?: string | null;
+    link: {
+      type: 'reference' | 'custom';
+      /**
+       * Select the website page this giving option should open.
+       */
+      reference?: {
+        relationTo: 'pages';
+        value: number | Page;
+      } | null;
+      /**
+       * Paste the full link, including https://. This can link directly to Amplify or another donation service. Only include amount parameters confirmed by that service.
+       */
+      url?: string | null;
+      newTab?: boolean | null;
+    };
+    id?: string | null;
+  }[];
+  buttonLabel: string;
+  /**
+   * The destination for the ending CTA button, independent of the individual giving option links.
+   */
+  buttonLink: {
+    type: 'reference' | 'custom';
+    reference?: {
+      relationTo: 'pages';
+      value: number | Page;
+    } | null;
+    /**
+     * Paste the full external link, including https://.
+     */
+    url?: string | null;
+    newTab?: boolean | null;
+  };
+  /**
+   * Optional clarification below the options. Explain whether these are estimated examples and whether donations support the overall mission rather than a specific item.
+   */
+  note?: string | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'giftImpact';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "RichTextContentBlock".
+ */
+export interface RichTextContentBlock {
+  /**
+   * Optional section heading. Leave empty if the page hero already introduces this content.
+   */
+  title?: string | null;
+  /**
+   * Add your page content here. For links, enter a website URL or a path such as /contact.
+   */
   content: {
     root: {
       type: string;
@@ -675,56 +1267,28 @@ export interface Post {
     };
     [k: string]: unknown;
   };
-  relatedPosts?: (number | Post)[] | null;
-  categories?: (number | Category)[] | null;
-  meta?: {
-    title?: string | null;
-    /**
-     * Maximum upload file size: 12MB. Recommended file size for images is <500KB.
-     */
-    image?: (number | null) | Media;
-    description?: string | null;
-  };
-  publishedAt?: string | null;
-  authors?: (number | User)[] | null;
-  populatedAuthors?:
-    | {
-        id?: string | null;
-        name?: string | null;
-      }[]
-    | null;
-  /**
-   * When enabled, the slug will auto-generate from the title field on save and autosave.
-   */
-  generateSlug?: boolean | null;
-  slug: string;
-  updatedAt: string;
-  createdAt: string;
-  _status?: ('draft' | 'published') | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'richTextContent';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "categories".
+ * via the `definition` "ContactSectionBlock".
  */
-export interface Category {
-  id: number;
+export interface ContactSectionBlock {
+  eyebrow?: string | null;
   title: string;
   /**
-   * When enabled, the slug will auto-generate from the title field on save and autosave.
+   * A short introduction above the contact details and form.
    */
-  generateSlug?: boolean | null;
-  slug: string;
-  parent?: (number | null) | Category;
-  breadcrumbs?:
-    | {
-        doc?: (number | null) | Category;
-        url?: string | null;
-        label?: string | null;
-        id?: string | null;
-      }[]
-    | null;
-  updatedAt: string;
-  createdAt: string;
+  description?: string | null;
+  /**
+   * Select the contact form to display. Manage its fields and email notifications in Forms.
+   */
+  form: number | Form;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'contactSection';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -818,6 +1382,115 @@ export interface Job {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "events".
+ */
+export interface Event {
+  id: number;
+  title: string;
+  /**
+   * A short introduction used on event cards.
+   */
+  summary: string;
+  /**
+   * An optional promotional photo for this event.
+   */
+  image?: (number | null) | Media;
+  description: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  };
+  startsAt: string;
+  /**
+   * The event leaves upcoming listings after this time.
+   */
+  endsAt: string;
+  /**
+   * The venue name, or “Online” for a virtual event.
+   */
+  locationName: string;
+  /**
+   * Optional street address and arrival information.
+   */
+  address?: string | null;
+  /**
+   * Cancelled events remain accessible by their URL but leave upcoming listings.
+   */
+  eventStatus: 'scheduled' | 'cancelled';
+  /**
+   * Optional. Choose an event registration form. You can reuse it across events; keep it separate from job and general contact forms.
+   */
+  registrationForm?: (number | null) | Form;
+  /**
+   * Turn this off to close registration manually.
+   */
+  registrationOpen?: boolean | null;
+  /**
+   * Optional earlier deadline. Otherwise, registration closes when the event starts.
+   */
+  registrationClosesAt?: string | null;
+  /**
+   * When enabled, the slug will auto-generate from the title field on save and autosave.
+   */
+  generateSlug?: boolean | null;
+  slug: string;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * Publish a popup to activate it on its target page. Unpublish it to turn it off.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "popups".
+ */
+export interface Popup {
+  id: number;
+  /**
+   * For the admin list. Example: “Homepage — newsletter invitation”.
+   */
+  internalName: string;
+  /**
+   * Only one popup can be published per page.
+   */
+  targetPage: number | Page;
+  /**
+   * The headline visitors see.
+   */
+  title: string;
+  /**
+   * One or two sentences explaining the invitation.
+   */
+  description?: string | null;
+  /**
+   * Optional. A wide photograph works best.
+   */
+  image?: (number | null) | Media;
+  /**
+   * Optional. Choose the newsletter form or another general form. Leave blank for an announcement. Job and event application forms belong on their own detail pages.
+   */
+  form?: (number | null) | Form;
+  /**
+   * The visitor must also scroll past the hero. Use 0 for testing.
+   */
+  delaySeconds: number;
+  repeatDays: number;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "redirects".
  */
 export interface Redirect {
@@ -828,15 +1501,10 @@ export interface Redirect {
   from: string;
   to?: {
     type?: ('reference' | 'custom') | null;
-    reference?:
-      | ({
-          relationTo: 'pages';
-          value: number | Page;
-        } | null)
-      | ({
-          relationTo: 'posts';
-          value: number | Post;
-        } | null);
+    reference?: {
+      relationTo: 'pages';
+      value: number | Page;
+    } | null;
     url?: string | null;
   };
   updatedAt: string;
@@ -864,37 +1532,11 @@ export interface FormSubmission {
    * The opportunity title at the time of submission.
    */
   jobTitle?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This is a collection of automatically created search results. These results are used by the global site search and will be updated automatically as documents in the CMS are created or updated.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "search".
- */
-export interface Search {
-  id: number;
-  title?: string | null;
-  priority?: number | null;
-  doc: {
-    relationTo: 'posts';
-    value: number | Post;
-  };
-  slug?: string | null;
-  meta?: {
-    title?: string | null;
-    description?: string | null;
-    image?: (number | null) | Media;
-  };
-  categories?:
-    | {
-        relationTo?: string | null;
-        categoryID?: string | null;
-        title?: string | null;
-        id?: string | null;
-      }[]
-    | null;
+  event?: (number | null) | Event;
+  /**
+   * The event title when this registration was submitted.
+   */
+  eventTitle?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1019,16 +1661,8 @@ export interface PayloadLockedDocument {
         value: number | Page;
       } | null)
     | ({
-        relationTo: 'posts';
-        value: number | Post;
-      } | null)
-    | ({
         relationTo: 'media';
         value: number | Media;
-      } | null)
-    | ({
-        relationTo: 'categories';
-        value: number | Category;
       } | null)
     | ({
         relationTo: 'users';
@@ -1037,6 +1671,22 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'jobs';
         value: number | Job;
+      } | null)
+    | ({
+        relationTo: 'events';
+        value: number | Event;
+      } | null)
+    | ({
+        relationTo: 'team-members';
+        value: number | TeamMember;
+      } | null)
+    | ({
+        relationTo: 'testimonies';
+        value: number | Testimony;
+      } | null)
+    | ({
+        relationTo: 'popups';
+        value: number | Popup;
       } | null)
     | ({
         relationTo: 'redirects';
@@ -1049,10 +1699,6 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'form-submissions';
         value: number | FormSubmission;
-      } | null)
-    | ({
-        relationTo: 'search';
-        value: number | Search;
       } | null)
     | ({
         relationTo: 'payload-folders';
@@ -1115,6 +1761,31 @@ export interface PagesSelect<T extends boolean = true> {
         highImpactTitle?: T;
         logoImage?: T;
         subtitle?: T;
+        primaryButton?:
+          | T
+          | {
+              label?: T;
+              type?: T;
+              reference?: T;
+              url?: T;
+              newTab?: T;
+            };
+        secondaryButton?:
+          | T
+          | {
+              label?: T;
+              type?: T;
+              reference?: T;
+              url?: T;
+              newTab?: T;
+            };
+        enableCTA?: T;
+        cta?:
+          | T
+          | {
+              label?: T;
+              page?: T;
+            };
       };
   layout?:
     | T
@@ -1125,6 +1796,20 @@ export interface PagesSelect<T extends boolean = true> {
         jobListings?: T | JobListingsBlockSelect<T>;
         faq?: T | FAQBlockSelect<T>;
         formBlock?: T | FormBlockSelect<T>;
+        eventListings?: T | EventListingsBlockSelect<T>;
+        missionStatement?: T | MissionStatementBlockSelect<T>;
+        givingDirectory?: T | GivingDirectoryBlockSelect<T>;
+        videoTestimonies?: T | VideoTestimoniesBlockSelect<T>;
+        highlightedTestimonies?: T | HighlightedTestimoniesBlockSelect<T>;
+        testimonyGrid?: T | TestimonyGridBlockSelect<T>;
+        quote?: T | QuoteBlockSelect<T>;
+        teamHighImpact?: T | TeamHighImpactBlockSelect<T>;
+        teamMediumImpact?: T | TeamMediumImpactBlockSelect<T>;
+        teamLowImpact?: T | TeamLowImpactBlockSelect<T>;
+        cta?: T | CallToActionBlockSelect<T>;
+        giftImpact?: T | GiftImpactBlockSelect<T>;
+        richTextContent?: T | RichTextContentBlockSelect<T>;
+        contactSection?: T | ContactSectionBlockSelect<T>;
       };
   meta?:
     | T
@@ -1147,11 +1832,11 @@ export interface PagesSelect<T extends boolean = true> {
 export interface ContentBlockSelect<T extends boolean = true> {
   textPosition?: T;
   eyebrow?: T;
-  title?: T;
-  description?: T;
-  images?:
+  groups?:
     | T
     | {
+        title?: T;
+        description?: T;
         image?: T;
         id?: T;
       };
@@ -1239,34 +1924,281 @@ export interface FormBlockSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "posts_select".
+ * via the `definition` "EventListingsBlock_select".
  */
-export interface PostsSelect<T extends boolean = true> {
+export interface EventListingsBlockSelect<T extends boolean = true> {
+  eyebrow?: T;
   title?: T;
-  heroImage?: T;
-  content?: T;
-  relatedPosts?: T;
-  categories?: T;
-  meta?:
+  description?: T;
+  limit?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "MissionStatementBlock_select".
+ */
+export interface MissionStatementBlockSelect<T extends boolean = true> {
+  eyebrow?: T;
+  statement?: T;
+  accentPhrase?: T;
+  description?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "GivingDirectoryBlock_select".
+ */
+export interface GivingDirectoryBlockSelect<T extends boolean = true> {
+  moneyTitle?: T;
+  moneyIntro?: T;
+  monetary?:
     | T
     | {
         title?: T;
-        image?: T;
-        description?: T;
+        impact?: T;
+        priority?: T;
+        steps?:
+          | T
+          | {
+              instruction?: T;
+              id?: T;
+            };
+        note?: T;
+        linkType?: T;
+        linkLabel?: T;
+        page?: T;
+        url?: T;
+        id?: T;
       };
-  publishedAt?: T;
-  authors?: T;
-  populatedAuthors?:
+  goodsTitle?: T;
+  goodsIntro?: T;
+  goods?:
     | T
     | {
+        title?: T;
+        impact?: T;
+        priority?: T;
+        steps?:
+          | T
+          | {
+              instruction?: T;
+              id?: T;
+            };
+        note?: T;
+        linkType?: T;
+        linkLabel?: T;
+        page?: T;
+        url?: T;
         id?: T;
-        name?: T;
       };
-  generateSlug?: T;
-  slug?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  _status?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "VideoTestimoniesBlock_select".
+ */
+export interface VideoTestimoniesBlockSelect<T extends boolean = true> {
+  eyebrow?: T;
+  title?: T;
+  description?: T;
+  testimonies?:
+    | T
+    | {
+        testimony?: T;
+        id?: T;
+      };
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "HighlightedTestimoniesBlock_select".
+ */
+export interface HighlightedTestimoniesBlockSelect<T extends boolean = true> {
+  eyebrow?: T;
+  title?: T;
+  description?: T;
+  testimonies?:
+    | T
+    | {
+        testimony?: T;
+        id?: T;
+      };
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TestimonyGridBlock_select".
+ */
+export interface TestimonyGridBlockSelect<T extends boolean = true> {
+  eyebrow?: T;
+  title?: T;
+  description?: T;
+  testimonies?:
+    | T
+    | {
+        testimony?: T;
+        id?: T;
+      };
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "QuoteBlock_select".
+ */
+export interface QuoteBlockSelect<T extends boolean = true> {
+  quote?: T;
+  attribution?: T;
+  impact?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TeamHighImpactBlock_select".
+ */
+export interface TeamHighImpactBlockSelect<T extends boolean = true> {
+  eyebrow?: T;
+  title?: T;
+  description?: T;
+  members?:
+    | T
+    | {
+        member?: T;
+        id?: T;
+      };
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TeamMediumImpactBlock_select".
+ */
+export interface TeamMediumImpactBlockSelect<T extends boolean = true> {
+  eyebrow?: T;
+  title?: T;
+  description?: T;
+  members?:
+    | T
+    | {
+        member?: T;
+        id?: T;
+      };
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TeamLowImpactBlock_select".
+ */
+export interface TeamLowImpactBlockSelect<T extends boolean = true> {
+  eyebrow?: T;
+  title?: T;
+  description?: T;
+  members?:
+    | T
+    | {
+        member?: T;
+        id?: T;
+      };
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "CallToActionBlock_select".
+ */
+export interface CallToActionBlockSelect<T extends boolean = true> {
+  impact?: T;
+  eyebrow?: T;
+  title?: T;
+  description?: T;
+  image?: T;
+  primaryLink?:
+    | T
+    | {
+        label?: T;
+        type?: T;
+        reference?: T;
+        url?: T;
+        newTab?: T;
+      };
+  enableSecondaryLink?: T;
+  secondaryLink?:
+    | T
+    | {
+        label?: T;
+        type?: T;
+        reference?: T;
+        url?: T;
+        newTab?: T;
+      };
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "GiftImpactBlock_select".
+ */
+export interface GiftImpactBlockSelect<T extends boolean = true> {
+  eyebrow?: T;
+  title?: T;
+  description?: T;
+  giftOptions?:
+    | T
+    | {
+        amount?: T;
+        title?: T;
+        description?: T;
+        link?:
+          | T
+          | {
+              type?: T;
+              reference?: T;
+              url?: T;
+              newTab?: T;
+            };
+        id?: T;
+      };
+  buttonLabel?: T;
+  buttonLink?:
+    | T
+    | {
+        type?: T;
+        reference?: T;
+        url?: T;
+        newTab?: T;
+      };
+  note?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "RichTextContentBlock_select".
+ */
+export interface RichTextContentBlockSelect<T extends boolean = true> {
+  title?: T;
+  content?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ContactSectionBlock_select".
+ */
+export interface ContactSectionBlockSelect<T extends boolean = true> {
+  eyebrow?: T;
+  title?: T;
+  description?: T;
+  form?: T;
+  id?: T;
+  blockName?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1364,26 +2296,6 @@ export interface MediaSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "categories_select".
- */
-export interface CategoriesSelect<T extends boolean = true> {
-  title?: T;
-  generateSlug?: T;
-  slug?: T;
-  parent?: T;
-  breadcrumbs?:
-    | T
-    | {
-        doc?: T;
-        url?: T;
-        label?: T;
-        id?: T;
-      };
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "users_select".
  */
 export interface UsersSelect<T extends boolean = true> {
@@ -1424,6 +2336,78 @@ export interface JobsSelect<T extends boolean = true> {
   isOpen?: T;
   generateSlug?: T;
   slug?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "events_select".
+ */
+export interface EventsSelect<T extends boolean = true> {
+  title?: T;
+  summary?: T;
+  image?: T;
+  description?: T;
+  startsAt?: T;
+  endsAt?: T;
+  locationName?: T;
+  address?: T;
+  eventStatus?: T;
+  registrationForm?: T;
+  registrationOpen?: T;
+  registrationClosesAt?: T;
+  generateSlug?: T;
+  slug?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "team-members_select".
+ */
+export interface TeamMembersSelect<T extends boolean = true> {
+  name?: T;
+  position?: T;
+  group?: T;
+  credentials?: T;
+  photo?: T;
+  introduction?: T;
+  biography?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "testimonies_select".
+ */
+export interface TestimoniesSelect<T extends boolean = true> {
+  title?: T;
+  topic?: T;
+  quote?: T;
+  attribution?: T;
+  story?: T;
+  photo?: T;
+  youtubeURL?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "popups_select".
+ */
+export interface PopupsSelect<T extends boolean = true> {
+  internalName?: T;
+  targetPage?: T;
+  title?: T;
+  description?: T;
+  image?: T;
+  form?: T;
+  delaySeconds?: T;
+  repeatDays?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
@@ -1592,33 +2576,8 @@ export interface FormSubmissionsSelect<T extends boolean = true> {
       };
   job?: T;
   jobTitle?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "search_select".
- */
-export interface SearchSelect<T extends boolean = true> {
-  title?: T;
-  priority?: T;
-  doc?: T;
-  slug?: T;
-  meta?:
-    | T
-    | {
-        title?: T;
-        description?: T;
-        image?: T;
-      };
-  categories?:
-    | T
-    | {
-        relationTo?: T;
-        categoryID?: T;
-        title?: T;
-        id?: T;
-      };
+  event?: T;
+  eventTitle?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -1749,6 +2708,10 @@ export interface Header {
         id?: string | null;
       }[]
     | null;
+  /**
+   * Shown beside the heart on the right of the desktop header. Leave empty to hide the link.
+   */
+  featuredPage?: (number | null) | Page;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -1803,9 +2766,17 @@ export interface SiteSetting {
    */
   siteName: string;
   /**
-   * The shared logo used in the header and footer.
+   * The shared logo used in the header and footer. SVG file type HIGHLY RECOMMENDED.
    */
   logo: number | Media;
+  /**
+   * Upload a PNG, SVG, or webp logo for the dashboard and login screen. If empty, the website logo is used.
+   */
+  adminLogo?: (number | null) | Media;
+  /**
+   * Upload a square PNG, ideally 64 × 64 pixels. Use a simple symbol without small text. MUST BE A PNG.
+   */
+  favicon?: (number | null) | Media;
   /**
    * The public contact email displayed on the website.
    */
@@ -1814,6 +2785,20 @@ export interface SiteSetting {
    * The public phone number. Include the formatting you want displayed.
    */
   contactPhone?: string | null;
+  /**
+   * Optional public office or contact hours. Add a row for each day or group of days, and drag to reorder. These are not clinic or appointment availability hours.
+   */
+  contactHours?:
+    | {
+        days: string;
+        hours: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Optional clarification shown with your hours, such as "By appointment only" or "Closed on public holidays".
+   */
+  contactHoursNote?: string | null;
   /**
    * Add and reorder the social profiles displayed on the site.
    */
@@ -1866,6 +2851,7 @@ export interface HeaderSelect<T extends boolean = true> {
             };
         id?: T;
       };
+  featuredPage?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;
@@ -1912,8 +2898,18 @@ export interface FooterSelect<T extends boolean = true> {
 export interface SiteSettingsSelect<T extends boolean = true> {
   siteName?: T;
   logo?: T;
+  adminLogo?: T;
+  favicon?: T;
   contactEmail?: T;
   contactPhone?: T;
+  contactHours?:
+    | T
+    | {
+        days?: T;
+        hours?: T;
+        id?: T;
+      };
+  contactHoursNote?: T;
   socialLinks?:
     | T
     | {
@@ -1944,15 +2940,10 @@ export interface TaskSchedulePublish {
   input: {
     type?: ('publish' | 'unpublish') | null;
     locale?: string | null;
-    doc?:
-      | ({
-          relationTo: 'pages';
-          value: number | Page;
-        } | null)
-      | ({
-          relationTo: 'posts';
-          value: number | Post;
-        } | null);
+    doc?: {
+      relationTo: 'pages';
+      value: number | Page;
+    } | null;
     global?: string | null;
     user?: {
       relationTo: 'users';
@@ -1960,52 +2951,6 @@ export interface TaskSchedulePublish {
     } | null;
   };
   output?: unknown;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "BannerBlock".
- */
-export interface BannerBlock {
-  style: 'info' | 'warning' | 'error' | 'success';
-  content: {
-    root: {
-      type: string;
-      children: {
-        type: any;
-        version: number;
-        [k: string]: unknown;
-      }[];
-      direction: ('ltr' | 'rtl') | null;
-      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
-      indent: number;
-      version: number;
-    };
-    [k: string]: unknown;
-  };
-  id?: string | null;
-  blockName?: string | null;
-  blockType: 'banner';
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "CodeBlock".
- */
-export interface CodeBlock {
-  language?: ('typescript' | 'javascript' | 'css') | null;
-  code: string;
-  id?: string | null;
-  blockName?: string | null;
-  blockType: 'code';
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "MediaBlock".
- */
-export interface MediaBlock {
-  media: number | Media;
-  id?: string | null;
-  blockName?: string | null;
-  blockType: 'mediaBlock';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

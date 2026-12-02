@@ -1,31 +1,96 @@
-version: '3'
+name: mulier-care
 
 services:
-  payload:
-    image: node:18-alpine
+  postgres:
+    image: postgres:18-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: mulier_care
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Set APP_DB_PASSWORD}
+    # Loopback only: used by the host-network Docker build, not public clients.
     ports:
-      - '3000:3000'
+      - '127.0.0.1:55432:5432'
     volumes:
-      - .:/home/node/app
-      - node_modules:/home/node/app/node_modules
-    working_dir: /home/node/app/
-    command: sh -c "yarn install && yarn dev"
-    depends_on:
-      - mongo
-    env_file:
-      - .env
-
-  mongo:
-    image: mongo:latest
-    ports:
-      - '27017:27017'
-    command:
-      - --storageEngine=wiredTiger
-    volumes:
-      - data:/data/db
+      # PostgreSQL 18 uses this mount point (not /var/lib/postgresql/data).
+      - postgres_data:/var/lib/postgresql
+      - ./docker/init-db.sh:/docker-entrypoint-initdb.d/10-app-user.sh:ro
+    networks:
+      - database
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d mulier_care']
+      interval: 10s
+      timeout: 5s
+      retries: 10
     logging:
-      driver: none
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+  web:
+    image: mulier-care-web:local
+    build:
+      context: .
+      dockerfile: Dockerfile
+      # For the Linux VPS: lets the build reach 127.0.0.1:55432.
+      network: host
+      args:
+        NEXT_PUBLIC_SERVER_URL: ${NEXT_PUBLIC_SERVER_URL:?Set NEXT_PUBLIC_SERVER_URL}
+        NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${NEXT_PUBLIC_TURNSTILE_SITE_KEY:?Set the real Turnstile site key}
+      secrets:
+        - production_env
+    restart: unless-stopped
+    init: true
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://mulier_care_app:${APP_DB_PASSWORD:?Set APP_DB_PASSWORD}@postgres:5432/mulier_care
+      PAYLOAD_SECRET: ${PAYLOAD_SECRET:?Set PAYLOAD_SECRET}
+      PREVIEW_SECRET: ${PREVIEW_SECRET:?Set PREVIEW_SECRET}
+      NEXT_PUBLIC_SERVER_URL: ${NEXT_PUBLIC_SERVER_URL:?Set NEXT_PUBLIC_SERVER_URL}
+      NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${NEXT_PUBLIC_TURNSTILE_SITE_KEY:?Set the real Turnstile site key}
+      TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:?Set the real Turnstile secret key}
+      TURNSTILE_ALLOWED_HOSTNAMES: ${TURNSTILE_ALLOWED_HOSTNAMES:?Set TURNSTILE_ALLOWED_HOSTNAMES}
+      RESEND_API_KEY: ${RESEND_API_KEY:?Set RESEND_API_KEY}
+      EMAIL_FROM_ADDRESS: ${EMAIL_FROM_ADDRESS:?Set EMAIL_FROM_ADDRESS}
+      EMAIL_FROM_NAME: ${EMAIL_FROM_NAME:-Mulier Care}
+      CRON_SECRET: ${CRON_SECRET:-}
+      MEDIA_DIR: /app/public/media
+    volumes:
+      - media:/app/public/media
+    networks:
+      database:
+      web:
+        aliases:
+          - mulier-care-web
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:3000/api/users/me', { signal: AbortSignal.timeout(5000) }).then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      start_period: 60s
+      retries: 3
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+networks:
+  database:
+  web:
+    external: true
+    name: algoworld-web
 
 volumes:
-  data:
-  node_modules:
+  postgres_data:
+    name: mulier-care-postgres
+  media:
+    name: mulier-care-media
+
+secrets:
+  production_env:
+    file: ./.env.production

@@ -1,6 +1,6 @@
 import Image from 'next/image'
 import Link from 'next/link'
-import { ArrowUpRight, Info, Mail, Phone } from 'lucide-react'
+import { ArrowUp, ArrowUpRight, Info, Mail, Phone } from 'lucide-react'
 
 import type { Page } from '@/payload-types'
 
@@ -68,7 +68,17 @@ export async function Footer() {
         className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_left,rgba(255,255,255,0.12),transparent_60%),linear-gradient(to_bottom,transparent,rgba(0,0,0,0.18))]"
       />
 
-      <div className="mx-auto w-full max-w-7xl px-6 pt-14 pb-6 lg:px-12 lg:pt-20">
+      <div className="mx-auto w-full max-w-7xl px-6 pt-3 pb-6 lg:px-12 lg:pt-4">
+        <div className="mb-4 flex justify-end lg:mb-6">
+          <a
+            href="#top"
+            className={`inline-flex min-h-11 items-center gap-2 text-sm text-white/85 ${linkClasses}`}
+          >
+            Back to top
+            <ArrowUp aria-hidden="true" className="size-4" />
+          </a>
+        </div>
+
         <div className="grid gap-12 md:grid-cols-2 lg:grid-cols-[1fr_0.85fr_1.25fr] lg:gap-10">
           {/* Brand and social links */}
           <div className="min-w-0">
@@ -77,20 +87,21 @@ export async function Footer() {
               className={`inline-flex max-w-full items-center gap-3 ${linkClasses}`}
             >
               {logo?.url && (
-                <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-white p-2">
+                <span className="flex size-16 shrink-0 items-center justify-center lg:size-20">
                   <Image
                     src={logo.url}
                     alt=""
-                    width={48}
-                    height={48}
-                    sizes="48px"
+                    width={80}
+                    height={80}
+                    sizes="80px"
                     unoptimized={logo.mimeType === 'image/svg+xml'}
                     className="size-full object-contain"
                   />
                 </span>
               )}
 
-              <span className="font-heading text-3xl leading-tight font-semibold">
+              {/* leading-none + small nudge centres the serif letters on the logo */}
+              <span className="relative top-1 font-heading text-3xl leading-none font-semibold">
                 {siteName}
               </span>
             </Link>
@@ -285,31 +296,34 @@ export async function Footer() {
             © {year} {siteName}. All rights reserved.
           </p>
 
-          <nav aria-label="Legal">
-            <ul className="m-0 flex list-none flex-wrap justify-center gap-x-6 p-0">
-              {privacyHref && (
-                <li>
-                  <Link
-                    href={privacyHref}
-                    className={`inline-flex min-h-11 items-center ${linkClasses}`}
-                  >
-                    Privacy Policy
-                  </Link>
-                </li>
-              )}
+          <div className="flex items-center gap-6">
+            <nav aria-label="Legal">
+              <ul className="m-0 flex list-none flex-wrap justify-center gap-x-6 p-0">
+                {privacyHref && (
+                  <li>
+                    <Link
+                      href={privacyHref}
+                      className={`inline-flex min-h-11 items-center ${linkClasses}`}
+                    >
+                      Privacy Policy
+                    </Link>
+                  </li>
+                )}
 
-              {termsHref && (
-                <li>
-                  <Link
-                    href={termsHref}
-                    className={`inline-flex min-h-11 items-center ${linkClasses}`}
-                  >
-                    Terms of Service
-                  </Link>
-                </li>
-              )}
-            </ul>
-          </nav>
+                {termsHref && (
+                  <li>
+                    <Link
+                      href={termsHref}
+                      className={`inline-flex min-h-11 items-center ${linkClasses}`}
+                    >
+                      Terms of Service
+                    </Link>
+                  </li>
+                )}
+              </ul>
+            </nav>
+
+          </div>
         </div>
       </div>
     </footer>

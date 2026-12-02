@@ -17,7 +17,7 @@ export function HeaderNav({ data }: HeaderNavProps) {
       </div>
 
       <div className="lg:hidden">
-        <MobileNav items={navItems} />
+        <MobileNav items={navItems} featuredPage={data.featuredPage} />
       </div>
     </>
   )

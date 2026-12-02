@@ -43,13 +43,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       </head>
       <body>
         <Providers>
-          <AdminBar
-            adminBarProps={{
-              preview: isEnabled,
-            }}
-          />
-         
-          <Header />
+          <div className="sticky top-0 z-50">
+            <div className="relative z-10">
+              <AdminBar adminBarProps={{ preview: isEnabled }} />
+            </div>
+            <Header />
+          </div>
           {children}
           <Footer />
         </Providers>

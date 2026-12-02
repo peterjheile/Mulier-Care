@@ -1,59 +1,60 @@
 'use client'
 
-import type { PayloadAdminBarProps, PayloadMeUser } from '@payloadcms/admin-bar'
+import {
+  PayloadAdminBar,
+  type PayloadAdminBarProps,
+  type PayloadMeUser,
+} from '@payloadcms/admin-bar'
+import { usePathname, useRouter } from 'next/navigation'
+import { useCallback, useState } from 'react'
 
+import { getClientSideURL } from '@/utilities/getURL'
 import { cn } from '@/utilities/ui'
-import { useSelectedLayoutSegments } from 'next/navigation'
-import { PayloadAdminBar } from '@payloadcms/admin-bar'
-import React, { useState } from 'react'
-import { useRouter } from 'next/navigation'
 
 import './index.scss'
 
-import { getClientSideURL } from '@/utilities/getURL'
-
-const baseClass = 'admin-bar'
-
-const collectionLabels = {
+const collections = {
   pages: {
-    plural: 'Pages',
     singular: 'Page',
+    plural: 'Pages',
   },
-  posts: {
-    plural: 'Posts',
-    singular: 'Post',
-  },
-  projects: {
-    plural: 'Projects',
-    singular: 'Project',
-  },
+} as const
+
+function getAdminBarCollection(pathname: string): keyof typeof collections {
+  return 'pages'
 }
 
-const Title: React.FC = () => <span>Dashboard</span>
-
-export const AdminBar: React.FC<{
+type AdminBarProps = {
   adminBarProps?: PayloadAdminBarProps
-}> = (props) => {
-  const { adminBarProps } = props || {}
-  const segments = useSelectedLayoutSegments()
-  const [show, setShow] = useState(false)
-  const collection = (
-    collectionLabels[segments?.[1] as keyof typeof collectionLabels] ? segments[1] : 'pages'
-  ) as keyof typeof collectionLabels
-  const router = useRouter()
+}
 
-  const onAuthChange = React.useCallback((user: PayloadMeUser) => {
+export function AdminBar({ adminBarProps }: AdminBarProps) {
+  const pathname = usePathname()
+  const router = useRouter()
+  const [show, setShow] = useState(false)
+
+  const collection = getAdminBarCollection(pathname ?? '/')
+
+  const onAuthChange = useCallback((user: PayloadMeUser) => {
     setShow(Boolean(user?.id))
   }, [])
 
+  async function onPreviewExit() {
+    const response = await fetch('/next/exit-preview')
+    if (!response.ok) return
+
+    router.push('/')
+    router.refresh()
+  }
+
   return (
     <div
-      className={cn(baseClass, 'py-2 bg-black text-white', {
+      className={cn('admin-bar bg-black py-2 text-white', {
         block: show,
         hidden: !show,
       })}
     >
-      <div className="container">
+      <div className="mx-auto w-full max-w-7xl px-6 lg:px-12">
         <PayloadAdminBar
           {...adminBarProps}
           className="py-2 text-white"
@@ -64,18 +65,10 @@ export const AdminBar: React.FC<{
           }}
           cmsURL={getClientSideURL()}
           collectionSlug={collection}
-          collectionLabels={{
-            plural: collectionLabels[collection]?.plural || 'Pages',
-            singular: collectionLabels[collection]?.singular || 'Page',
-          }}
-          logo={<Title />}
+          collectionLabels={collections[collection]}
+          logo={<span>Dashboard</span>}
           onAuthChange={onAuthChange}
-          onPreviewExit={() => {
-            fetch('/next/exit-preview').then(() => {
-              router.push('/')
-              router.refresh()
-            })
-          }}
+          onPreviewExit={onPreviewExit}
           style={{
             backgroundColor: 'transparent',
             padding: 0,

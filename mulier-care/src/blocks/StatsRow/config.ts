@@ -38,6 +38,9 @@ export const StatsRow: Block = {
         plural: 'Statistics',
       },
       admin: {
+        components: {
+          RowLabel: '@/blocks/StatsRow/RowLabel#RowLabel',
+        },
         description:
           'Add three statistics. Drag to change their display order.',
       },
