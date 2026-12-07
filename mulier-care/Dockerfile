@@ -8,6 +8,12 @@ RUN npm install --global pnpm@11.21.0
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
 
+# Runs database migrations separately from the website build.
+FROM dependencies AS migrations
+COPY . .
+ENV NODE_ENV=production
+CMD ["pnpm", "payload", "migrate"]
+
 FROM dependencies AS builder
 COPY . .
 ENV NODE_ENV=production
