@@ -1,10 +1,11 @@
 import config from '@payload-config'
 import { getPayload } from 'payload'
-import { NextResponse, type NextRequest } from 'next/server'
+import { NextResponse } from 'next/server'
+import { getServerSideURL } from '@/utilities/getURL'
 
 export const dynamic = 'force-dynamic'
 
-export async function GET(request: NextRequest) {
+export async function GET() {
   const payload = await getPayload({ config })
 
   const settings = await payload.findGlobal({
@@ -30,7 +31,9 @@ export async function GET(request: NextRequest) {
     })
   }
 
-  return NextResponse.redirect(new URL(favicon.url, request.url), {
+  // request.url may use the Docker listener (0.0.0.0:3000) behind Caddy.
+  // Resolve relative media paths against the configured public website URL.
+  return NextResponse.redirect(new URL(favicon.url, getServerSideURL()), {
     status: 307,
     headers: {
       'Cache-Control': 'no-store',

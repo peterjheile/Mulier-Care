@@ -1,49 +1,63 @@
 import type { Metadata } from 'next'
-
 import type { Media, Page, Config } from '../payload-types'
 
-import { mergeOpenGraph } from './mergeOpenGraph'
+import { DEFAULT_DESCRIPTION, formatSEOTitle, mergeOpenGraph } from './mergeOpenGraph'
 import { getServerSideURL } from './getURL'
 
-const getImageURL = (image?: Media | Config['db']['defaultIDType'] | null) => {
-  const serverUrl = getServerSideURL()
+export const getImageURL = (
+  image?: Media | Config['db']['defaultIDType'] | null,
+): string | undefined => {
+  if (!image || typeof image !== 'object') return undefined
+  const source = image.sizes?.og?.url || image.url
+  if (!source) return undefined
 
-  let url = serverUrl + '/website-template-OG.webp'
-
-  if (image && typeof image === 'object' && 'url' in image) {
-    const ogUrl = image.sizes?.og?.url
-
-    url = ogUrl ? serverUrl + ogUrl : serverUrl + image.url
+  try {
+    // Works for both relative Payload URLs and absolute storage/CDN URLs.
+    const url = new URL(source, getServerSideURL())
+    return ['https:', 'http:'].includes(url.protocol) ? url.href : undefined
+  } catch {
+    return undefined
   }
-
-  return url
 }
 
-export const generateMeta = async (args: {
+const descriptionFallbacks: Record<string, string> = {
+  contact:
+    'Contact Mulier Care with questions about our mission, services, volunteering, or ways to give.',
+  'privacy-policy':
+    'Learn how Mulier Care collects, uses, and handles information shared through our website.',
+  'terms-of-service':
+    'Read the terms that apply when you use the Mulier Care website.',
+}
+
+export const generateMeta = async ({
+  doc,
+}: {
   doc: Partial<Page> | null
 }): Promise<Metadata> => {
-  const { doc } = args
-
-  const ogImage = getImageURL(doc?.meta?.image)
-
-  const title = doc?.meta?.title
-    ? doc?.meta?.title + ' | Payload Website Template'
-    : 'Payload Website Template'
+  const title = formatSEOTitle(doc?.meta?.title, doc?.title)
+  const description =
+    doc?.meta?.description?.trim() ||
+    descriptionFallbacks[doc?.slug || ''] ||
+    DEFAULT_DESCRIPTION
+  const imageURL = getImageURL(doc?.meta?.image)
+  const pathname = doc?.slug && doc.slug !== 'home' ? `/${encodeURIComponent(doc.slug)}` : '/'
+  const url = new URL(pathname, getServerSideURL()).href
 
   return {
-    description: doc?.meta?.description,
+    title: { absolute: title },
+    description,
+    alternates: { canonical: url },
     openGraph: mergeOpenGraph({
-      description: doc?.meta?.description || '',
-      images: ogImage
-        ? [
-            {
-              url: ogImage,
-            },
-          ]
-        : undefined,
       title,
-      url: Array.isArray(doc?.slug) ? doc?.slug.join('/') : '/',
+      description,
+      url,
+      images: imageURL ? [{ url: imageURL }] : [],
     }),
-    title,
+    twitter: {
+      card: imageURL ? 'summary_large_image' : 'summary',
+      title,
+      description,
+      images: imageURL ? [imageURL] : [],
+    },
   }
 }

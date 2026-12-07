@@ -10,18 +10,21 @@ import { isAdminOrEditor } from '@/access/isAdminOrEditor'
 import { validateJobApplication } from '@/collections/Jobs/hooks/validateJobApplication'
 import { validateEventRegistration } from '@/collections/Events/hooks/validateEventRegistration'
 import { verifyFormTurnstile } from '@/hooks/verifyFormTurnstile'
+import { wrapFormEmails } from '@/hooks/wrapFormEmails'
 
 import { Page } from '@/payload-types'
 import { getServerSideURL } from '@/utilities/getURL'
+import { formatSEOTitle } from '@/utilities/mergeOpenGraph'
 
 const generateTitle: GenerateTitle<Page> = ({ doc }) => {
-  return doc?.title ? `${doc.title} | Payload Website Template` : 'Payload Website Template'
+  return formatSEOTitle(doc?.title)
 }
 
 const generateURL: GenerateURL<Page> = ({ doc }) => {
   const url = getServerSideURL()
 
-  return doc?.slug ? `${url}/${doc.slug}` : url
+  const pathname = doc?.slug && doc.slug !== 'home' ? `/${encodeURIComponent(doc.slug)}` : '/'
+  return new URL(pathname, url).href
 }
 
 export const plugins: Plugin[] = [
@@ -56,6 +59,7 @@ export const plugins: Plugin[] = [
     generateURL,
   }),
   formBuilderPlugin({
+    beforeEmail: wrapFormEmails,
     fields: {
       payment: false,
     },

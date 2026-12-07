@@ -7,7 +7,7 @@ import { AdminBar } from '@/components/AdminBar'
 import { Footer } from '@/Footer/Component'
 import { Header } from '@/Header/Component'
 import { Providers } from '@/providers'
-import { mergeOpenGraph } from '@/utilities/mergeOpenGraph'
+import { DEFAULT_DESCRIPTION, mergeOpenGraph, SITE_NAME } from '@/utilities/mergeOpenGraph'
 import { draftMode } from 'next/headers'
 
 import './globals.css'
@@ -37,10 +37,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 
   return (
     <html className={cn(manrope.variable, newsreader.variable)} lang="en" data-theme="light" suppressHydrationWarning>
-      <head>
-        <link href="/favicon.ico" rel="icon" sizes="32x32" />
-        <link href="/favicon.svg" rel="icon" type="image/svg+xml" />
-      </head>
       <body>
         <Providers>
           <div className="sticky top-0 z-50">
@@ -59,9 +55,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 
 export const metadata: Metadata = {
   metadataBase: new URL(getServerSideURL()),
+  title: SITE_NAME,
+  description: DEFAULT_DESCRIPTION,
+  icons: {
+    icon: [{ url: '/site-favicon', type: 'image/png' }],
+  },
   openGraph: mergeOpenGraph(),
   twitter: {
-    card: 'summary_large_image',
-    creator: '@payloadcms',
+    card: 'summary',
   },
 }
