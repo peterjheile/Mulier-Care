@@ -36,6 +36,7 @@ export async function Footer() {
   ])
 
   const siteName = settings.siteName || 'Mulier Care'
+  const legalStatement = settings.legalStatement?.trim()
 
   const logo =
     settings.logo && typeof settings.logo === 'object'
@@ -325,6 +326,12 @@ export async function Footer() {
 
           </div>
         </div>
+
+        {legalStatement && (
+          <p className="mt-4 whitespace-pre-line break-words text-center text-xs leading-relaxed text-white/70 sm:text-left">
+            {legalStatement}
+          </p>
+        )}
       </div>
     </footer>
   )

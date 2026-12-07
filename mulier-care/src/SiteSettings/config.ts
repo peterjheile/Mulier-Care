@@ -187,6 +187,15 @@ export const SiteSettings: GlobalConfig = {
                 },
             ],
         },
+        {
+            name: 'legalStatement',
+            label: 'Legal statement',
+            type: 'textarea',
+            admin: {
+                description:
+                    'Optional legal statement shown at the bottom of the footer, such as your nonprofit status and EIN. Leave empty to hide it.',
+            },
+        },
     ],
 
     hooks: {

@@ -58,3 +58,7 @@ node_modules/
 /playwright-report/
 /blob-report/
 /playwright/.cache/
+
+# backup databases
+/backups/
+/.vscode/

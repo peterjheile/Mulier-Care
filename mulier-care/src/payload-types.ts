@@ -2813,6 +2813,10 @@ export interface SiteSetting {
         id?: string | null;
       }[]
     | null;
+  /**
+   * Optional legal statement shown at the bottom of the footer, such as your nonprofit status and EIN. Leave empty to hide it.
+   */
+  legalStatement?: string | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -2918,6 +2922,7 @@ export interface SiteSettingsSelect<T extends boolean = true> {
         url?: T;
         id?: T;
       };
+  legalStatement?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;
